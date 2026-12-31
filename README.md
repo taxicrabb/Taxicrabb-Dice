@@ -1,10 +1,10 @@
 Taxicrabb Dice
 
     Author: Taxicrabb
-    Version: 0.1.0
-    Foundry VTT Compatibility: 10
+    Version: 0.1.1
+    Foundry VTT Compatibility: 14+
     System Compatibility: Universal
-    Module Dependency: Dice So Nice! Version 3.0.0+
+    Module Dependency: Dice So Nice! Version 7.0.0+
 
 Link(s) to Module
 
@@ -25,14 +25,18 @@ Installation
 Method 1
 
     Open the Foundry application and click "Install Module" in the "Add-On Modules" tab.
-    Paste the following link: https://raw.githubusercontent.com/taxicrabb/Taxicrabb-Dice/main/Taxicrabb-Dice/0.1.0/module.json
+    Paste the following link: https://raw.githubusercontent.com/taxicrabb/Taxicrabb-Dice/main/Taxicrabb-Dice/module.json
     Click "Install"
     Activate the module in your World using Manage Modules under the Game Settings tab.
 
 Method 2
 
-Extract the module.zip file to the public/modules directory. Use the Manage Modules in your World on the Settings tab of the sidebar on the right and then enable the Entice with Dice so Nice module.
+Download `0.1.1/module.zip` and extract its contents into `{userData}/Data/modules/taxicrabb-dice`. Use Manage Modules in your World on the Settings tab of the sidebar on the right, then enable Taxicrabb Dice.
 Patch Notes
+
+Version 0.1.1
+
+Fixed custom material loading and module package paths. Requires Foundry V14+ and Dice So Nice! 7.0.0+.
 
 Version 0.1.0
 

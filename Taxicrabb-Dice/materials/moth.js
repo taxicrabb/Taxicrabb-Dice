@@ -1,4 +1,4 @@
-import { DiceMaterial } from '../DiceMaterial.js';
+import { DiceMaterial } from '../../dice-so-nice/api.js';
 
 export class PocketLunaMoth {
     static VERTEX_DECLARATIONS = /* glsl */`
@@ -142,7 +142,7 @@ export class PocketLunaMoth {
         }`;
 
     static create() {
-        const material = new DiceMaterial("pocket_luna_moth", "DICESONICE.MaterialPocketLunaMoth")
+        const material = new DiceMaterial("taxicrabb-dice.pocket_luna_moth", "Pocket Luna Moth", "Taxicrabb Dice")
             .setBase("physical", {
                 metalness: 0,
                 roughness: 0.12,
@@ -155,19 +155,19 @@ export class PocketLunaMoth {
 
         material.addSettingColor({
             id: "wing",
-            name: "DICESONICE.MaterialPocketLunaMothWing",
+            name: "Wing color",
             defaultValue: "#b5e88b",
             uniform: "dsnMothWing"
         });
         material.addSettingColor({
             id: "glow",
-            name: "DICESONICE.MaterialPocketLunaMothGlow",
+            name: "Glow color",
             defaultValue: "#fff0a6",
             uniform: "dsnMothGlow"
         });
         material.addSettingRange({
             id: "intensity",
-            name: "DICESONICE.MaterialPocketLunaMothIntensity",
+            name: "Glow intensity",
             defaultValue: 1,
             min: 0,
             max: 2,

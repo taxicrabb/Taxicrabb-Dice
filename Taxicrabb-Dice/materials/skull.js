@@ -1,4 +1,4 @@
-import { DiceMaterial } from '../DiceMaterial.js';
+import { DiceMaterial } from '../../dice-so-nice/api.js';
 
 export class PocketSkull {
     static VERTEX_DECLARATIONS = /* glsl */`
@@ -124,7 +124,7 @@ export class PocketSkull {
         }`;
 
     static create() {
-        const material = new DiceMaterial("pocket_skull", "DICESONICE.MaterialPocketSkull")
+        const material = new DiceMaterial("taxicrabb-dice.pocket_skull", "Pocket Skull", "Taxicrabb Dice")
             .setBase("physical", {
                 metalness: 0,
                 roughness: 0.12,
@@ -137,19 +137,19 @@ export class PocketSkull {
 
         material.addSettingColor({
             id: "bone",
-            name: "DICESONICE.MaterialPocketSkullBone",
+            name: "Bone color",
             defaultValue: "#f0d7aa",
             uniform: "dsnSkullBone"
         });
         material.addSettingColor({
             id: "glow",
-            name: "DICESONICE.MaterialPocketSkullGlow",
+            name: "Glow color",
             defaultValue: "#67d9ff",
             uniform: "dsnSkullGlow"
         });
         material.addSettingRange({
             id: "intensity",
-            name: "DICESONICE.MaterialPocketSkullIntensity",
+            name: "Glow intensity",
             defaultValue: 1,
             min: 0,
             max: 2,

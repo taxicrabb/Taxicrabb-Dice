@@ -1,11 +1,11 @@
-import { Moth } from './Moth.js';
-import { Skull } from './Skull.js';
+import { PocketLunaMoth } from './moth.js';
+import { PocketSkull } from './skull.js';
 
 
 export class BuiltinDesigns {
 
     static DESIGNS = [
-        Moth,
-        Skull
+        PocketLunaMoth,
+        PocketSkull
     ];
 }
