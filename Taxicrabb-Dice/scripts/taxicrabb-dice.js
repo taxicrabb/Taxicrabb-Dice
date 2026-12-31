@@ -104,5 +104,15 @@ Hooks.on('diceSoNiceReady', (dice3d) => {
     ],
     system:"Raven2"
   });
-	
+
+	dice3d.addSystem({id:"Moth1",name:"🦀 Moth1 (d20)"},false);
+
+  dice3d.addDicePreset({
+    type:"d20",
+    labels:[
+      'X','2','3','4','5','6','7','8','9','10','11','12','13','14','15','16','17','18','19',
+      'modules/taxicrabb-dice/faces/Lmoth.webp'
+    ],
+    system:"Raven2"
+  });
 });
