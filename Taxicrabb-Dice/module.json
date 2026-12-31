@@ -2,10 +2,10 @@
   "id": "taxicrabb-dice",
   "title": "Taxicrabb dice",
   "description": "Adds a bunch of dice textures to DsN.",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "compatibility": {
-    "minimum": "10",
-    "verified": "10.120"
+    "minimum": "14",
+    "verified": "14.371"
   },
   "authors": [
     {
@@ -18,14 +18,20 @@
       {
         "id": "dice-so-nice",
         "type": "module",
-        "manifest": "https://raw.githubusercontent.com/ForgeVTT/fvtt-module-dlopen/master/module.json"
+        "manifest": "https://gitlab.com/riccisi/foundryvtt-dice-so-nice/-/raw/master/module/module.json",
+        "compatibility": {
+          "minimum": "7.0.0"
+        }
       }
     ]
   },
   "scripts": [
     "scripts/taxicrabb-dice.js"
   ],
+  "esmodules": [
+    "scripts/register-materials.js"
+  ],
   "url": "https://github.com/taxicrabb/Taxicrabb-Dice",
-  "manifest": "https://github.com/taxicrabb/Taxicrabb-Dice/raw/main/Taxicrabb-Dice/module.json",
-  "download": "https://github.com/taxicrabb/Taxicrabb-Dice/raw/main/0.1.0/module.zip"
+  "manifest": "https://raw.githubusercontent.com/taxicrabb/Taxicrabb-Dice/main/Taxicrabb-Dice/module.json",
+  "download": "https://github.com/taxicrabb/Taxicrabb-Dice/raw/main/0.1.1/module.zip"
 }
