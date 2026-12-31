@@ -32,14 +32,50 @@ export class PocketSkull {
                 p - vec3( 0.0, 0.10, 0.0 ),
                 vec3( 0.34, 0.40, 0.28 )
             );
-            float jaw = dsnSkullRoundBox(
+            float jawBody = dsnSkullRoundBox(
                 p - vec3( 0.0, -0.22, 0.015 ),
                 vec3( 0.245, 0.19, 0.22 ),
                 0.055
             );
+            float chin = dsnSkullEllipsoid(
+                p - vec3( 0.0, -0.31, 0.17 ),
+                vec3( 0.16, 0.085, 0.08 )
+            );
+            float leftRamus = dsnSkullEllipsoid(
+                p - vec3( -0.19, -0.16, 0.045 ),
+                vec3( 0.055, 0.15, 0.12 )
+            );
+            float rightRamus = dsnSkullEllipsoid(
+                p - vec3( 0.19, -0.16, 0.045 ),
+                vec3( 0.055, 0.15, 0.12 )
+            );
+            float jaw = min( jawBody, min( chin, min( leftRamus, rightRamus ) ) );
+
+            // Shallow gaps split the front of the mandible into individual teeth.
+            for ( int i = 0; i < 7; i++ ) {
+                float toothX = ( float( i ) - 3.0 ) * 0.04;
+                float toothGap = dsnSkullRoundBox(
+                    p - vec3( toothX, -0.22, 0.25 ),
+                    vec3( 0.006, 0.04, 0.035 ),
+                    0.006
+                );
+                jaw = max( jaw, -toothGap );
+            }
+
+            float chinCleft = dsnSkullRoundBox(
+                p - vec3( 0.0, -0.31, 0.25 ),
+                vec3( 0.008, 0.025, 0.02 ),
+                0.006
+            );
+            jaw = max( jaw, -chinCleft );
             float skull = min( cranium, jaw );
 
-            // The face points toward +Z. Subtract eye sockets and a nasal cavity.
+            // The face points toward +Z. Cut a jaw seam, eye sockets, and a nasal cavity.
+            float jawSeam = dsnSkullRoundBox(
+                p - vec3( 0.0, -0.16, 0.255 ),
+                vec3( 0.17, 0.008, 0.03 ),
+                0.005
+            );
             float leftEye = dsnSkullEllipsoid(
                 p - vec3( -0.14, 0.075, 0.225 ),
                 vec3( 0.095, 0.115, 0.10 )
@@ -54,6 +90,7 @@ export class PocketSkull {
                 0.025
             );
 
+            skull = max( skull, -jawSeam );
             skull = max( skull, -leftEye );
             skull = max( skull, -rightEye );
             skull = max( skull, -nose );
