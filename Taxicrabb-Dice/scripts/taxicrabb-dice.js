@@ -115,3 +115,4 @@ Hooks.on('diceSoNiceReady', (dice3d) => {
     system:"Moth1"
   });
 });
+
