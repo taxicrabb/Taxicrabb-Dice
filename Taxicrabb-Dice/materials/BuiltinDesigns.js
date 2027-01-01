@@ -2,6 +2,7 @@ import { PocketLunaMoth } from './moth.js';
 import { PocketSkull } from './skull.js';
 import { PocketLightningStorm } from './storm.js';
 import { PocketRunes } from './runes.js';
+import { PocketFirework } from './firework.js';
 import { PocketWizardHat } from './wizardhat.js';
 
 export class BuiltinDesigns {
@@ -11,6 +12,7 @@ export class BuiltinDesigns {
         PocketSkull,
         PocketLightningStorm,
         PocketRunes,
+        PocketFirework,
         PocketWizardHat
     ];
 }
