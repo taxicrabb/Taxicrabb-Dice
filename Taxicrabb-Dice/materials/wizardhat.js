@@ -3,7 +3,8 @@ import { DiceMaterial } from '../../dice-so-nice/api.js';
 export class PocketWizardHat {
     static VERTEX_DECLARATIONS = /* glsl */`
         varying vec3 vDsnWizardHatPosition;
-        varying vec3 vDsnWizardHatRay;`;
+        varying vec3 vDsnWizardHatRay;
+        varying vec3 vDsnWizardHatUp;`;
 
     static FRAGMENT_DECLARATIONS = /* glsl */`
         uniform vec3 dsnWizardHatColor;
@@ -13,6 +14,7 @@ export class PocketWizardHat {
 
         varying vec3 vDsnWizardHatPosition;
         varying vec3 vDsnWizardHatRay;
+        varying vec3 vDsnWizardHatUp;
 
         float dsnWizardHatCappedCylinder( vec3 p, float halfHeight, float radius ) {
             vec2 d = vec2( length( p.xz ) - radius, abs( p.y ) - halfHeight );
@@ -91,9 +93,16 @@ export class PocketWizardHat {
         }
 
         vec3 dsnWizardHat() {
-            // Keep the hat at the same relative scale as the original d20 effect.
-            vec3 origin = vDsnWizardHatPosition / diceSize() * 1.068;
-            vec3 ray = normalize( vDsnWizardHatRay );
+            vec3 up = normalize( vDsnWizardHatUp );
+            vec3 reference = abs( up.z ) < 0.99 ? vec3( 0.0, 0.0, 1.0 ) : vec3( 1.0, 0.0, 0.0 );
+            vec3 right = normalize( cross( up, reference ) );
+            vec3 forward = normalize( cross( right, up ) );
+            mat3 hatBasis = mat3( right, up, forward );
+
+            // Orient the hat's point along world up and scale it slightly smaller on d4s.
+            vec3 origin = transpose( hatBasis ) * vDsnWizardHatPosition
+                / diceSize() * 1.068 * DSN_WIZARD_HAT_SCALE;
+            vec3 ray = transpose( hatBasis ) * normalize( vDsnWizardHatRay );
 
             // Rotate the hat slowly inside the die.
             float spin = dsnWizardHatTime * 0.22;
@@ -193,7 +202,8 @@ export class PocketWizardHat {
             uniform: "dsnWizardHatIntensity"
         });
 
-        material.registerBeforeShaderCompileCallback(shader => {
+        material.registerBeforeShaderCompileCallback((shader, _material, diceType) => {
+            const hatScale = diceType === "d4" ? "0.85" : "1.0";
             shader.uniforms.dsnWizardHatTime = game.dice3d.uniforms.time;
 
             shader.vertexShader = shader.vertexShader
@@ -201,10 +211,12 @@ export class PocketWizardHat {
                 .replace("#include <begin_vertex>", /* glsl */`#include <begin_vertex>
                     vDsnWizardHatPosition = position;`)
                 .replace("#include <project_vertex>", /* glsl */`#include <project_vertex>
-                    vDsnWizardHatRay = transpose( mat3( modelViewMatrix ) ) * mvPosition.xyz;`);
+                    vDsnWizardHatRay = transpose( mat3( modelViewMatrix ) ) * mvPosition.xyz;
+                    vDsnWizardHatUp = transpose( mat3( modelMatrix ) ) * vec3( 0.0, 1.0, 0.0 );`);
 
             shader.fragmentShader = shader.fragmentShader
                 .replace("#include <common>", `#include <common>
+                    #define DSN_WIZARD_HAT_SCALE ${hatScale}
                     ${PocketWizardHat.FRAGMENT_DECLARATIONS}`)
                 .replace("#include <map_fragment>", /* glsl */`#include <map_fragment>
                     float dsnWizardHatOnLabel = smoothstep( -0.05, 0.05, diceLabelOutline() );
