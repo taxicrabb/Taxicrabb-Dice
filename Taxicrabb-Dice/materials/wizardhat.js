@@ -36,6 +36,24 @@ export class PocketWizardHat {
                 + min( max( q.x, max( q.y, q.z ) ), 0.0 ) - r;
         }
 
+        float dsnWizardHatHash( vec2 p ) {
+            return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) * 43758.5453 );
+        }
+
+        float dsnWizardHatStars( vec2 uv, float scale, float threshold, float size ) {
+            vec2 grid = uv * scale;
+            vec2 cell = floor( grid );
+            vec2 local = fract( grid ) - 0.5;
+            float seed = dsnWizardHatHash( cell );
+            vec2 center = vec2(
+                dsnWizardHatHash( cell + vec2( 13.7, 7.1 ) ),
+                dsnWizardHatHash( cell + vec2( 5.3, 19.9 ) )
+            ) * 0.72 - 0.36;
+            float radius = size * mix( 0.55, 1.35, dsnWizardHatHash( cell + 31.4 ) );
+            float star = 1.0 - smoothstep( radius * 0.35, radius, length( local - center ) );
+            return star * step( threshold, seed );
+        }
+
         float dsnWizardHatMap( vec3 p ) {
             float brim = dsnWizardHatCappedCylinder(
                 p - vec3( 0.0, -0.23, 0.0 ), 0.035, 0.38
@@ -113,30 +131,24 @@ export class PocketWizardHat {
             float diffuse = max( dot( normal, normalize( vec3( 0.4, 0.7, 1.0 ) ) ), 0.0 );
             float rim = pow( 1.0 - max( dot( normal, -ray ), 0.0 ), 2.0 );
 
-            // Subtle fabric grain and a contrasting ribbon define the hat's materials.
-            float grain = sin( hit.x * 82.0 ) * sin( hit.y * 74.0 )
-                * sin( hit.z * 68.0 );
-            float weave = smoothstep( 0.72, 0.96, grain );
-            vec3 fabric = dsnWizardHatColor * ( 0.94 - weave * 0.08 );
-            float ribbon = smoothstep( -0.115, -0.095, hit.y )
-                * ( 1.0 - smoothstep( -0.055, -0.035, hit.y ) );
-            fabric = mix( fabric, fabric * vec3( 0.48, 0.58, 1.30 ), ribbon );
-
-            // A small front buckle and star make the pointed silhouette read as a wizard hat.
-            vec2 bucklePosition = vec2( abs( hit.x ), abs( hit.y + 0.075 ) );
-            float buckleOuter = max( bucklePosition.x - 0.045, bucklePosition.y - 0.029 );
-            float buckleInner = max( bucklePosition.x - 0.029, bucklePosition.y - 0.013 );
-            float buckleFrame = ( 1.0 - smoothstep( -0.002, 0.002, buckleOuter ) )
-                * smoothstep( -0.002, 0.002, buckleInner )
-                * smoothstep( 0.20, 0.23, hit.z );
-
-            vec2 starPosition = hit.xy - vec2( 0.0, 0.10 );
-            float starAngle = atan( starPosition.y, starPosition.x );
-            float starBoundary = mix( 0.012, 0.036, 0.5 + 0.5 * cos( starAngle * 5.0 ) );
-            float star = ( 1.0 - smoothstep( starBoundary - 0.002,
-                starBoundary + 0.002, length( starPosition ) ) )
-                * smoothstep( 0.11, 0.15, hit.z );
-            fabric = mix( fabric, vec3( 1.0, 0.62, 0.18 ), max( buckleFrame, star ) );
+            // Layered star fields shift at different depths for a parallax effect.
+            vec2 starUv = hit.xy + hit.z * vec2( 0.35, 0.18 );
+            vec2 viewShift = ray.xy * 0.12;
+            float farStars = dsnWizardHatStars(
+                starUv + viewShift * 0.25 + vec2( dsnWizardHatTime * 0.004, 0.0 ),
+                34.0, 0.91, 0.045
+            );
+            float midStars = dsnWizardHatStars(
+                starUv + viewShift * 0.65 + vec2( -dsnWizardHatTime * 0.007, dsnWizardHatTime * 0.003 ),
+                52.0, 0.88, 0.035
+            );
+            float nearStars = dsnWizardHatStars(
+                starUv + viewShift + vec2( dsnWizardHatTime * 0.011, -dsnWizardHatTime * 0.005 ),
+                76.0, 0.94, 0.024
+            );
+            float stars = farStars * 0.45 + midStars * 0.72 + nearStars;
+            vec3 fabric = dsnWizardHatColor * ( 0.72 + 0.08 * sin( hit.y * 9.0 + hit.z * 5.0 ) )
+                + dsnWizardHatGlow * stars;
 
             vec3 specular = dsnWizardHatGlow * pow( max( dot( reflect( -normalize( vec3( 0.4, 0.7, 1.0 ) ), normal ), -ray ), 0.0 ), 18.0 ) * 0.35;
 
@@ -161,14 +173,14 @@ export class PocketWizardHat {
 
         material.addSettingColor({
             id: "hatColor",
-            name: "Hat color",
-            defaultValue: "#6341a5",
+            name: "Nebula color",
+            defaultValue: "#10152f",
             uniform: "dsnWizardHatColor"
         });
         material.addSettingColor({
             id: "glow",
             name: "Glow color",
-            defaultValue: "#67d9ff",
+            defaultValue: "#a99bff",
             uniform: "dsnWizardHatGlow"
         });
         material.addSettingRange({
