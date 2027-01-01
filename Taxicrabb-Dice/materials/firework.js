@@ -11,6 +11,7 @@ export class PocketFirework {
         uniform vec3 dsnFireworkGlow;
         uniform float dsnFireworkIntensity;
         uniform float dsnFireworkSpeed;
+        uniform float dsnFireworkSize;
         uniform float dsnFireworkTime;
 
         varying vec3 vDsnFireworkPosition;
@@ -34,14 +35,14 @@ export class PocketFirework {
             float fade = exp( -phase * 2.7 ) * ( 1.0 - smoothstep( 0.72, 1.0, phase ) );
             vec2 light = vec2( 0.0 );
 
-            for ( int i = 0; i < 12; i++ ) {
+            for ( int i = 0; i < 16; i++ ) {
                 float index = float( i );
                 float seed = dsnFireworkHash( vec2( index + cycle * 17.0, offset * 43.0 + 1.0 ) );
-                float angle = rotation + cycle * 0.61 + index * 0.523599
-                    + ( seed - 0.5 ) * 0.18;
+                float angle = rotation + cycle * 0.61 + index * 0.392699
+                    + ( seed - 0.5 ) * 0.10;
                 vec2 direction = vec2( cos( angle ), sin( angle ) );
-                float radius = phase * ( 0.14 + seed * 0.43 );
-                float trail = 0.025 + seed * 0.055;
+                float radius = phase * ( 0.46 + ( seed - 0.5 ) * 0.06 );
+                float trail = 0.035 + seed * 0.025;
                 vec2 start = direction * max( radius - trail, 0.0 );
                 vec2 end = direction * radius;
                 float distanceToSpark = dsnFireworkSegment( p - center, start, end );
@@ -63,7 +64,7 @@ export class PocketFirework {
             mat3 fireworkBasis = mat3( right, worldUp, forward );
 
             vec3 origin = transpose( fireworkBasis ) * vDsnFireworkPosition
-                / diceSize() * 1.068;
+                / diceSize() * 1.068 / dsnFireworkSize;
             vec3 ray = transpose( fireworkBasis ) * normalize( vDsnFireworkRay );
 
             float b = dot( origin, ray );
@@ -140,6 +141,15 @@ export class PocketFirework {
             max: 5,
             step: 0.1,
             uniform: "dsnFireworkSpeed"
+        });
+        material.addSettingRange({
+            id: "size",
+            name: "Firework size",
+            defaultValue: 1,
+            min: 0.1,
+            max: 10,
+            step: 0.1,
+            uniform: "dsnFireworkSize"
         });
 
         material.registerBeforeShaderCompileCallback(shader => {

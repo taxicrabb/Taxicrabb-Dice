@@ -11,6 +11,7 @@ export class PocketRunes {
         uniform vec3 dsnRunesAura;
         uniform float dsnRunesIntensity;
         uniform float dsnRunesSpeed;
+        uniform float dsnRunesSize;
         uniform float dsnRunesTime;
 
         varying vec3 vDsnRunesPosition;
@@ -81,7 +82,10 @@ export class PocketRunes {
                     sin( angle ) * radius,
                     ( mod( index, 3.0 ) - 1.0 ) * 0.24
                 );
-                float glyphDistance = dsnRunesGlyph( p.xy - center.xy, mod( index, 8.0 ) );
+                float glyphDistance = dsnRunesGlyph(
+                    ( p.xy - center.xy ) / dsnRunesSize,
+                    mod( index, 8.0 )
+                );
                 float depthFade = exp( -abs( p.z - center.z ) * 36.0 );
                 runeGlow = max( runeGlow, exp( -glyphDistance * 115.0 ) * depthFade );
             }
@@ -123,9 +127,13 @@ export class PocketRunes {
                 vec3 p = origin + ray * ( t + stepLength * 0.5 );
                 float depthFade = exp( -abs( p.z ) * 2.0 );
                 float markings = dsnRunesMarkings( p );
-                runeLight += dsnRunesColor * markings * depthFade * stepLength * 10.0;
-                aura += exp( -abs( length( p.xy ) - 0.36 ) * 8.0 )
-                    * depthFade * stepLength;
+                float radialDistance = length( p.xy );
+                float waveRadius = fract( time * 0.22 ) * 0.62;
+                float edgeFade = 1.0 - smoothstep( 0.43, 0.62, radialDistance );
+                float emission = exp( -abs( radialDistance - waveRadius ) * 18.0 ) * edgeFade;
+                runeLight += dsnRunesColor * markings * emission * depthFade * stepLength * 10.0;
+                aura += exp( -abs( radialDistance - 0.36 ) * 8.0 )
+                    * emission * depthFade * stepLength;
                 t += stepLength;
             }
 
@@ -178,6 +186,15 @@ export class PocketRunes {
             max: 5,
             step: 0.1,
             uniform: "dsnRunesSpeed"
+        });
+        material.addSettingRange({
+            id: "size",
+            name: "Rune size",
+            defaultValue: 1,
+            min: 0.1,
+            max: 10,
+            step: 0.1,
+            uniform: "dsnRunesSize"
         });
 
         material.registerBeforeShaderCompileCallback(shader => {

@@ -1,7 +1,7 @@
 Taxicrabb Dice
 
     Author: Taxicrabb
-    Version: 0.1.8
+    Version: 0.1.9
     Foundry VTT Compatibility: 14+
     System Compatibility: Universal
     Module Dependency: Dice So Nice! Version 7.0.0+
@@ -31,8 +31,12 @@ Method 1
 
 Method 2
 
-Download `0.1.8/module.zip` and extract its contents into `{userData}/Data/modules/taxicrabb-dice`. Use Manage Modules in your World on the Settings tab of the sidebar on the right, then enable Taxicrabb Dice.
+Download `0.1.9/module.zip` and extract its contents into `{userData}/Data/modules/taxicrabb-dice`. Use Manage Modules in your World on the Settings tab of the sidebar on the right, then enable Taxicrabb Dice.
 Patch Notes
+
+Version 0.1.9
+
+Added rune and firework size controls, animated rune emission, and rounder radial fireworks. Refined the dragon egg silhouette and reduced shell-scale density.
 
 Version 0.1.8
 
