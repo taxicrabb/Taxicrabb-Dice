@@ -250,7 +250,7 @@ export class MagicRunes {
             material.addSettingRange({
                 id: `rotation${axis}`,
                 name: `Rotation ${axis} (degrees)`,
-                defaultValue: 0,
+                defaultValue: axis === "X" ? 90 : 0,
                 min: 0,
                 max: 360,
                 step: 1,
