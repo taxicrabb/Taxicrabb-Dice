@@ -12,6 +12,10 @@ export class PocketFirework {
         uniform float dsnFireworkIntensity;
         uniform float dsnFireworkSpeed;
         uniform float dsnFireworkSize;
+        uniform float dsnFireworkScaleX;
+        uniform float dsnFireworkScaleY;
+        uniform float dsnFireworkScaleZ;
+        uniform float dsnFireworkHueVariation;
         uniform float dsnFireworkTime;
 
         varying vec3 vDsnFireworkPosition;
@@ -20,6 +24,20 @@ export class PocketFirework {
 
         float dsnFireworkHash( vec2 p ) {
             return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) * 43758.5453 );
+        }
+
+        vec3 dsnFireworkHue( vec3 color, float turns ) {
+            float y = dot( color, vec3( 0.299, 0.587, 0.114 ) );
+            float i = dot( color, vec3( 0.596, -0.274, -0.322 ) );
+            float q = dot( color, vec3( 0.211, -0.523, 0.312 ) );
+            float angle = turns * 6.2831853;
+            float rotatedI = i * cos( angle ) - q * sin( angle );
+            float rotatedQ = i * sin( angle ) + q * cos( angle );
+            return clamp( vec3(
+                y + 0.956 * rotatedI + 0.621 * rotatedQ,
+                y - 0.272 * rotatedI - 0.647 * rotatedQ,
+                y - 1.106 * rotatedI + 1.703 * rotatedQ
+            ), 0.0, 1.0 );
         }
 
         float dsnFireworkSegment( vec2 p, vec2 a, vec2 b ) {
@@ -81,6 +99,7 @@ export class PocketFirework {
                 if ( t > end ) break;
 
                 vec3 p = origin + ray * ( t + stepLength * 0.5 );
+                p *= vec3( dsnFireworkScaleX, dsnFireworkScaleY, dsnFireworkScaleZ );
                 float depthFade = exp( -abs( p.z ) * 2.2 );
                 vec2 firstBurst = dsnFireworkBurst( p.xy, time, 0.0, 0.0, vec2( 0.0 ) );
                 vec2 secondBurst = dsnFireworkBurst( p.xy, time, 0.38, 0.31, vec2( 0.13, -0.11 ) );
@@ -88,7 +107,9 @@ export class PocketFirework {
                 float sparks = firstBurst.x + secondBurst.x + thirdBurst.x;
                 float glow = firstBurst.y + secondBurst.y + thirdBurst.y;
 
-                fireworkLight += ( dsnFireworkColor * sparks + dsnFireworkGlow * glow )
+                float hueShift = dsnFireworkHueVariation * 0.1
+                    * ( dsnFireworkHash( floor( p.xy * 12.0 ) ) - 0.5 );
+                fireworkLight += ( dsnFireworkHue( dsnFireworkColor, hueShift ) * sparks + dsnFireworkGlow * glow )
                     * depthFade * stepLength * 5.5;
                 t += stepLength;
             }
@@ -150,6 +171,26 @@ export class PocketFirework {
             max: 10,
             step: 0.1,
             uniform: "dsnFireworkSize"
+        });
+        for (const axis of ["X", "Y", "Z"]) {
+            material.addSettingRange({
+                id: `scale${axis}`,
+                name: `${axis.toLowerCase()} scale`,
+                defaultValue: 1,
+                min: 0.1,
+                max: 10,
+                step: 0.1,
+                uniform: `dsnFireworkScale${axis}`
+            });
+        }
+        material.addSettingRange({
+            id: "hueVariation",
+            name: "Hue variation",
+            defaultValue: 0,
+            min: 0,
+            max: 10,
+            step: 0.1,
+            uniform: "dsnFireworkHueVariation"
         });
 
         material.registerBeforeShaderCompileCallback(shader => {

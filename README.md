@@ -1,7 +1,7 @@
 Taxicrabb Dice
 
     Author: Taxicrabb
-    Version: 0.1.10
+    Version: 0.1.11
     Foundry VTT Compatibility: 14+
     System Compatibility: Universal
     Module Dependency: Dice So Nice! Version 7.0.0+
@@ -31,8 +31,12 @@ Method 1
 
 Method 2
 
-Download `0.1.10/module.zip` and extract its contents into `{userData}/Data/modules/taxicrabb-dice`. Use Manage Modules in your World on the Settings tab of the sidebar on the right, then enable Taxicrabb Dice.
+Download `0.1.11/module.zip` and extract its contents into `{userData}/Data/modules/taxicrabb-dice`. Use Manage Modules in your World on the Settings tab of the sidebar on the right, then enable Taxicrabb Dice.
 Patch Notes
+
+Version 0.1.11
+
+Added wizard hat particle sizing and removed its screen-locked rotation. Added dragon egg scale size and relief controls with an ovoid shape. Added independent X/Y/Z scale and hue variation controls to fireworks and runes.
 
 Version 0.1.10
 

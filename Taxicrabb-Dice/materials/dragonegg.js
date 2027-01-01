@@ -10,25 +10,45 @@ export class PocketDragonEgg {
         uniform vec3 dsnDragonEggGlow;
         uniform float dsnDragonEggGlowIntensity;
         uniform float dsnDragonEggSpecularity;
+        uniform float dsnDragonEggScaleSize;
+        uniform float dsnDragonEggBumpIntensity;
         uniform float dsnDragonEggTime;
 
         varying vec3 vDsnDragonEggPosition;
         varying vec3 vDsnDragonEggRay;
 
         float dsnDragonEggMap( vec3 p ) {
-            float height = 0.62;
+            float height = 0.66;
             float y = clamp( p.y / height, -0.999, 0.999 );
-            float taper = 0.94 + 0.12 * ( 0.5 - y );
+            float taper = 0.94 - 0.12 * y;
             float radius = 0.48 * sqrt( max( 1.0 - y * y, 0.0 ) ) * taper;
             return ( length( vec2( length( p.xz ) / radius, y ) ) - 1.0 ) * 0.42;
         }
 
+        float dsnDragonEggScaleRelief( vec3 p ) {
+            vec2 shellUv = vec2( atan( p.z, p.x ), p.y * 5.0 );
+            vec2 scales = shellUv * vec2( 6.0, 5.4 ) * ( dsnDragonEggScaleSize / 10.0 );
+            scales.x += mod( floor( scales.y ), 2.0 ) * 0.5;
+            vec2 cell = fract( scales ) - 0.5;
+            float hexEdge = max(
+                abs( cell.y ),
+                abs( cell.x ) * 0.8660254 + abs( cell.y ) * 0.5
+            );
+            float scaleLine = smoothstep( 0.37, 0.45, hexEdge );
+            float scaleHighlight = 1.0 - smoothstep( 0.12, 0.45, length( cell + vec2( 0.0, 0.08 ) ) );
+            return ( scaleHighlight - scaleLine * 0.7 ) * dsnDragonEggBumpIntensity * 0.0004;
+        }
+
+        float dsnDragonEggSurfaceMap( vec3 p ) {
+            return dsnDragonEggMap( p ) - dsnDragonEggScaleRelief( p );
+        }
+
         vec3 dsnDragonEggNormal( vec3 p ) {
-            const float e = 0.002;
+            const float e = 0.001;
             return normalize( vec3(
-                dsnDragonEggMap( p + vec3( e, 0.0, 0.0 ) ) - dsnDragonEggMap( p - vec3( e, 0.0, 0.0 ) ),
-                dsnDragonEggMap( p + vec3( 0.0, e, 0.0 ) ) - dsnDragonEggMap( p - vec3( 0.0, e, 0.0 ) ),
-                dsnDragonEggMap( p + vec3( 0.0, 0.0, e ) ) - dsnDragonEggMap( p - vec3( 0.0, 0.0, e ) )
+                dsnDragonEggSurfaceMap( p + vec3( e, 0.0, 0.0 ) ) - dsnDragonEggSurfaceMap( p - vec3( e, 0.0, 0.0 ) ),
+                dsnDragonEggSurfaceMap( p + vec3( 0.0, e, 0.0 ) ) - dsnDragonEggSurfaceMap( p - vec3( 0.0, e, 0.0 ) ),
+                dsnDragonEggSurfaceMap( p + vec3( 0.0, 0.0, e ) ) - dsnDragonEggSurfaceMap( p - vec3( 0.0, 0.0, e ) )
             ) );
         }
 
@@ -77,7 +97,7 @@ export class PocketDragonEgg {
             float rim = pow( 1.0 - max( dot( normal, -ray ), 0.0 ), 2.0 );
 
             vec2 shellUv = vec2( atan( hit.z, hit.x ), hit.y * 5.0 );
-            vec2 scales = shellUv * vec2( 6.0, 5.4 );
+            vec2 scales = shellUv * vec2( 6.0, 5.4 ) * ( dsnDragonEggScaleSize / 10.0 );
             scales.x += mod( floor( scales.y ), 2.0 ) * 0.5;
             vec2 cell = fract( scales ) - 0.5;
             float hexEdge = max(
@@ -147,6 +167,24 @@ export class PocketDragonEgg {
             max: 1,
             step: 0.05,
             uniform: "dsnDragonEggSpecularity"
+        });
+        material.addSettingRange({
+            id: "scaleSize",
+            name: "Scale size",
+            defaultValue: 10,
+            min: 0.1,
+            max: 100,
+            step: 0.1,
+            uniform: "dsnDragonEggScaleSize"
+        });
+        material.addSettingRange({
+            id: "bumpIntensity",
+            name: "Scale relief",
+            defaultValue: 5,
+            min: 0,
+            max: 25,
+            step: 0.1,
+            uniform: "dsnDragonEggBumpIntensity"
         });
 
         material.registerBeforeShaderCompileCallback(shader => {

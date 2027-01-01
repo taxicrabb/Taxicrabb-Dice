@@ -10,11 +10,11 @@ export class PocketWizardHat {
         uniform vec3 dsnWizardHatColor;
         uniform vec3 dsnWizardHatGlow;
         uniform float dsnWizardHatIntensity;
+        uniform float dsnWizardHatParticleSize;
         uniform float dsnWizardHatTime;
 
         varying vec3 vDsnWizardHatPosition;
         varying vec3 vDsnWizardHatRay;
-        varying vec3 vDsnWizardHatScreenDirection;
 
         float dsnWizardHatCappedCylinder( vec3 p, float halfHeight, float radius ) {
             vec2 d = vec2( length( p.xz ) - radius, abs( p.y ) - halfHeight );
@@ -51,7 +51,8 @@ export class PocketWizardHat {
                 dsnWizardHatHash( cell + vec2( 13.7, 7.1 ) ),
                 dsnWizardHatHash( cell + vec2( 5.3, 19.9 ) )
             ) * 0.72 - 0.36;
-            float radius = size * mix( 0.55, 1.35, dsnWizardHatHash( cell + 31.4 ) );
+            float radius = size * dsnWizardHatParticleSize
+                * mix( 0.55, 1.35, dsnWizardHatHash( cell + 31.4 ) );
             float star = 1.0 - smoothstep( radius * 0.35, radius, length( local - center ) );
             return star * step( threshold, seed );
         }
@@ -77,12 +78,6 @@ export class PocketWizardHat {
             return min( hat, min( band, buckle ) );
         }
 
-        vec3 dsnWizardHatRotateY( vec3 p, float angle ) {
-            float c = cos( angle );
-            float s = sin( angle );
-            return vec3( c * p.x - s * p.z, p.y, s * p.x + c * p.z );
-        }
-
         vec3 dsnWizardHatNormal( vec3 p ) {
             const float e = 0.002;
             return normalize( vec3(
@@ -93,22 +88,9 @@ export class PocketWizardHat {
         }
 
         vec3 dsnWizardHat() {
-            vec3 pointDirection = normalize( vDsnWizardHatScreenDirection );
-            vec3 reference = abs( pointDirection.z ) < 0.99
-                ? vec3( 0.0, 0.0, 1.0 ) : vec3( 1.0, 0.0, 0.0 );
-            vec3 right = normalize( cross( pointDirection, reference ) );
-            vec3 forward = normalize( cross( right, pointDirection ) );
-            mat3 hatBasis = mat3( right, pointDirection, forward );
-
-            // Point the hat to the screen's upper right and scale it smaller on d4s.
-            vec3 origin = transpose( hatBasis ) * vDsnWizardHatPosition
+            vec3 origin = vDsnWizardHatPosition
                 / diceSize() * 1.068 * DSN_WIZARD_HAT_SCALE;
-            vec3 ray = transpose( hatBasis ) * normalize( vDsnWizardHatRay );
-
-            // Rotate the hat slowly inside the die.
-            float spin = dsnWizardHatTime * 0.22;
-            origin = dsnWizardHatRotateY( origin, spin );
-            ray = dsnWizardHatRotateY( ray, spin );
+            vec3 ray = normalize( vDsnWizardHatRay );
 
             // Bound the ray march to a sphere around the hat.
             float b = dot( origin, ray );
@@ -202,6 +184,15 @@ export class PocketWizardHat {
             step: 0.1,
             uniform: "dsnWizardHatIntensity"
         });
+        material.addSettingRange({
+            id: "particleSize",
+            name: "Particle size",
+            defaultValue: 1,
+            min: 0.1,
+            max: 100,
+            step: 0.1,
+            uniform: "dsnWizardHatParticleSize"
+        });
 
         material.registerBeforeShaderCompileCallback((shader, _material, diceType) => {
             const hatScale = diceType === "d4" ? "0.85" : "1.0";
@@ -212,9 +203,7 @@ export class PocketWizardHat {
                 .replace("#include <begin_vertex>", /* glsl */`#include <begin_vertex>
                     vDsnWizardHatPosition = position;`)
                 .replace("#include <project_vertex>", /* glsl */`#include <project_vertex>
-                    vDsnWizardHatRay = transpose( mat3( modelViewMatrix ) ) * mvPosition.xyz;
-                    vDsnWizardHatScreenDirection = transpose( mat3( modelViewMatrix ) )
-                        * normalize( vec3( 1.0, 1.0, 0.0 ) );`);
+                    vDsnWizardHatRay = transpose( mat3( modelViewMatrix ) ) * mvPosition.xyz;`);
 
             shader.fragmentShader = shader.fragmentShader
                 .replace("#include <common>", `#include <common>

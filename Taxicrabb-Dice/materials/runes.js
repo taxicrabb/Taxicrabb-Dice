@@ -12,11 +12,33 @@ export class PocketRunes {
         uniform float dsnRunesIntensity;
         uniform float dsnRunesSpeed;
         uniform float dsnRunesSize;
+        uniform float dsnRunesScaleX;
+        uniform float dsnRunesScaleY;
+        uniform float dsnRunesScaleZ;
+        uniform float dsnRunesHueVariation;
         uniform float dsnRunesTime;
 
         varying vec3 vDsnRunesPosition;
         varying vec3 vDsnRunesRay;
         varying vec3 vDsnRunesWorldUp;
+
+        float dsnRunesHash( vec2 p ) {
+            return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) * 43758.5453 );
+        }
+
+        vec3 dsnRunesHue( vec3 color, float turns ) {
+            float y = dot( color, vec3( 0.299, 0.587, 0.114 ) );
+            float i = dot( color, vec3( 0.596, -0.274, -0.322 ) );
+            float q = dot( color, vec3( 0.211, -0.523, 0.312 ) );
+            float angle = turns * 6.2831853;
+            float rotatedI = i * cos( angle ) - q * sin( angle );
+            float rotatedQ = i * sin( angle ) + q * cos( angle );
+            return clamp( vec3(
+                y + 0.956 * rotatedI + 0.621 * rotatedQ,
+                y - 0.272 * rotatedI - 0.647 * rotatedQ,
+                y - 1.106 * rotatedI + 1.703 * rotatedQ
+            ), 0.0, 1.0 );
+        }
 
         float dsnRunesSegment( vec2 p, vec2 a, vec2 b ) {
             vec2 pa = p - a;
@@ -125,13 +147,17 @@ export class PocketRunes {
                 if ( t > end ) break;
 
                 vec3 p = origin + ray * ( t + stepLength * 0.5 );
+                p *= vec3( dsnRunesScaleX, dsnRunesScaleY, dsnRunesScaleZ );
                 float depthFade = exp( -abs( p.z ) * 2.0 );
                 float markings = dsnRunesMarkings( p );
                 float radialDistance = length( p.xy );
                 float waveRadius = fract( time * 0.22 ) * 0.62;
                 float edgeFade = 1.0 - smoothstep( 0.43, 0.62, radialDistance );
                 float emission = exp( -abs( radialDistance - waveRadius ) * 18.0 ) * edgeFade;
-                runeLight += dsnRunesColor * markings * emission * depthFade * stepLength * 10.0;
+                float hueShift = dsnRunesHueVariation * 0.1
+                    * ( dsnRunesHash( floor( p.xy * 12.0 ) ) - 0.5 );
+                runeLight += dsnRunesHue( dsnRunesColor, hueShift )
+                    * markings * emission * depthFade * stepLength * 10.0;
                 aura += exp( -abs( radialDistance - 0.36 ) * 8.0 )
                     * emission * depthFade * stepLength;
                 t += stepLength;
@@ -195,6 +221,26 @@ export class PocketRunes {
             max: 10,
             step: 0.1,
             uniform: "dsnRunesSize"
+        });
+        for (const axis of ["X", "Y", "Z"]) {
+            material.addSettingRange({
+                id: `scale${axis}`,
+                name: `${axis.toLowerCase()} scale`,
+                defaultValue: 1,
+                min: 0.1,
+                max: 10,
+                step: 0.1,
+                uniform: `dsnRunesScale${axis}`
+            });
+        }
+        material.addSettingRange({
+            id: "hueVariation",
+            name: "Hue variation",
+            defaultValue: 0,
+            min: 0,
+            max: 10,
+            step: 0.1,
+            uniform: "dsnRunesHueVariation"
         });
 
         material.registerBeforeShaderCompileCallback(shader => {
