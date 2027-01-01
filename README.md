@@ -36,7 +36,7 @@ Patch Notes
 
 Version 0.1.16
 
-Set the default Sigils X rotation to 90 degrees.
+Set the default Sigils, Magical Runes, and Firework X rotation to 90 degrees. Added random placement, scatter, scale variation, and hue controls to both rune effects.
 
 Version 0.1.15
 

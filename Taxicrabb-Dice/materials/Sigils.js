@@ -14,7 +14,11 @@ export class MagicRunes {
         uniform float dsnMagicRunesRotationX;
         uniform float dsnMagicRunesRotationY;
         uniform float dsnMagicRunesRotationZ;
+        uniform float dsnMagicRunesRandomPlacement;
+        uniform float dsnMagicRunesParticleScatter;
+        uniform float dsnMagicRunesScaleVariation;
         uniform float dsnMagicRunesHueVariation;
+        uniform float dsnMagicRunesHueScale;
         uniform float dsnMagicRunesTime;
 
         varying vec3 vDsnMagicRunesPosition;
@@ -26,7 +30,7 @@ export class MagicRunes {
         }
 
         vec3 dsnMagicRunesHueShift( vec3 color, float seed ) {
-            float angle = dsnMagicRunesHueVariation * 0.6283185
+            float angle = dsnMagicRunesHueVariation * dsnMagicRunesHueScale * 0.6283185
                 * ( seed - 0.5 );
             float c = cos( angle );
             float s = sin( angle );
@@ -146,13 +150,21 @@ export class MagicRunes {
                 float glyphGlow = 0.0;
                 for ( int runeIndex = 0; runeIndex < 12; runeIndex++ ) {
                     float index = float( runeIndex );
-                    float angle = index * 0.523598775 + time * 0.025;
-                    float distanceFromCenter = 0.25 + 0.23 * fract( index * 0.618034 );
+                    float seed = dsnMagicRunesHash( vec2( index, 7.0 ) );
+                    float angle = index * 0.523598775 + time * 0.025
+                        + ( seed - 0.5 ) * dsnMagicRunesRandomPlacement * 0.12;
+                    float distanceFromCenter = 0.25
+                        + 0.23 * fract( index * 0.618034 ) * dsnMagicRunesParticleScatter
+                        + ( dsnMagicRunesHash( vec2( index, 13.0 ) ) - 0.5 )
+                            * dsnMagicRunesRandomPlacement * 0.025;
                     vec2 center = vec2(
                         cos( angle ) * distanceFromCenter,
                         sin( angle ) * distanceFromCenter
                     );
-                    vec2 glyphPosition = ( runeP - center ) / ( 0.62 + 0.08 * sin( time + index ) );
+                    float glyphScale = 1.0 + ( seed - 0.5 )
+                        * dsnMagicRunesScaleVariation * 0.1;
+                    vec2 glyphPosition = ( runeP - center )
+                        / ( ( 0.62 + 0.08 * sin( time + index ) ) * glyphScale );
                     float glyphDistance = dsnMagicRunesGlyph(
                         glyphPosition,
                         mod( index, 7.0 )
@@ -184,9 +196,16 @@ export class MagicRunes {
                     * dsnMagicRunesBrightness * stepLength * 8.0;
 
                 if ( dsnMagicRunesStars > 0.0 ) {
-                    vec2 starGrid = floor( runeP * 18.0 );
-                    vec2 starLocal = fract( runeP * 18.0 ) - 0.5;
+                    vec2 scatteredRuneP = runeP
+                        * ( 1.0 + ( dsnMagicRunesParticleScatter - 1.0 ) * 0.05 );
+                    vec2 starGrid = floor( scatteredRuneP * 18.0 );
+                    vec2 starLocal = fract( scatteredRuneP * 18.0 ) - 0.5;
                     float starSeed = dsnMagicRunesHash( starGrid );
+                    vec2 starPlacement = vec2(
+                        dsnMagicRunesHash( starGrid + vec2( 21.0, 3.0 ) ),
+                        dsnMagicRunesHash( starGrid + vec2( 5.0, 17.0 ) )
+                    ) - 0.5;
+                    starLocal -= starPlacement * dsnMagicRunesRandomPlacement * 0.1;
                     float star = exp( -dot( starLocal, starLocal ) * 260.0 )
                         * step( 1.0 - dsnMagicRunesStars * 0.035, starSeed );
                     runeLight += rimColor * star * depthFade
@@ -265,6 +284,42 @@ export class MagicRunes {
             max: 10,
             step: 0.1,
             uniform: "dsnMagicRunesHueVariation"
+        });
+        material.addSettingRange({
+            id: "randomPlacement",
+            name: "Random particle placement",
+            defaultValue: 0,
+            min: 0,
+            max: 10,
+            step: 0.1,
+            uniform: "dsnMagicRunesRandomPlacement"
+        });
+        material.addSettingRange({
+            id: "particleScatter",
+            name: "Particle scatter",
+            defaultValue: 1,
+            min: 0,
+            max: 10,
+            step: 0.1,
+            uniform: "dsnMagicRunesParticleScatter"
+        });
+        material.addSettingRange({
+            id: "scaleVariation",
+            name: "Scale variation",
+            defaultValue: 0,
+            min: 0,
+            max: 10,
+            step: 0.1,
+            uniform: "dsnMagicRunesScaleVariation"
+        });
+        material.addSettingRange({
+            id: "hueScale",
+            name: "Hue variation scale",
+            defaultValue: 1,
+            min: 0,
+            max: 10,
+            step: 0.1,
+            uniform: "dsnMagicRunesHueScale"
         });
 
         material.registerBeforeShaderCompileCallback(shader => {
