@@ -36,7 +36,7 @@ Patch Notes
 
 Version 0.1.5
 
-Added the animated Pocket Lightning Storm material.
+Added the animated Pocket Lightning Storm material with adjustable lightning speed and intensity.
 
 Version 0.1.4
 

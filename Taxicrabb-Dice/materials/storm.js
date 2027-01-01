@@ -9,6 +9,7 @@ export class PocketLightningStorm {
         uniform vec3 dsnStormCloudColor;
         uniform vec3 dsnStormLightningColor;
         uniform float dsnStormIntensity;
+        uniform float dsnStormSpeed;
         uniform float dsnStormTime;
 
         varying vec3 vDsnStormPosition;
@@ -103,8 +104,9 @@ export class PocketLightningStorm {
             float t = max( -b - sqrt( h ), 0.0 );
             float end = -b + sqrt( h );
             float stepLength = ( end - t ) / 36.0;
-            float cycle = floor( dsnStormTime * 1.3 );
-            float phase = fract( dsnStormTime * 1.3 );
+            float lightningTime = dsnStormTime * dsnStormSpeed;
+            float cycle = floor( lightningTime * 1.3 );
+            float phase = fract( lightningTime * 1.3 );
             float flashChance = step( 0.30, dsnStormHash( vec3( cycle, 4.0, 8.0 ) ) );
             float flash = flashChance * (
                 exp( -max( phase - 0.16, 0.0 ) * 18.0 ) * step( 0.16, phase )
@@ -181,9 +183,18 @@ export class PocketLightningStorm {
             name: "Storm intensity",
             defaultValue: 1,
             min: 0,
-            max: 2,
+            max: 5,
             step: 0.1,
             uniform: "dsnStormIntensity"
+        });
+        material.addSettingRange({
+            id: "speed",
+            name: "Lightning speed",
+            defaultValue: 1,
+            min: 0.1,
+            max: 3,
+            step: 0.1,
+            uniform: "dsnStormSpeed"
         });
 
         material.registerBeforeShaderCompileCallback(shader => {
