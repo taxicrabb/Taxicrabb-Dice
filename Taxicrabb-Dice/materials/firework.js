@@ -209,7 +209,7 @@ export class Firework {
         material.addSettingRange({
             id: "startRandomness",
             name: "Particle start randomness",
-            defaultValue: axis === "X" ? 90 : 0,
+            defaultValue: 0,
             min: 0,
             max: 1,
             step: 0.01,
