@@ -10,6 +10,10 @@ export class LightningStorm {
         uniform vec3 dsnStormLightningColor;
         uniform float dsnStormIntensity;
         uniform float dsnStormSpeed;
+        uniform float dsnStormLightningCount;
+        uniform float dsnStormLightningScale;
+        uniform float dsnStormLightningScatter;
+        uniform float dsnStormLightningRandomness;
         uniform float dsnStormTime;
 
         varying vec3 vDsnStormPosition;
@@ -47,17 +51,17 @@ export class LightningStorm {
             return length( pa - ba * h );
         }
 
-        float dsnStormBoltDistance( vec3 p, float seed ) {
+        float dsnStormBoltDistance( vec3 p, float seed, float scale, float randomness ) {
             float distanceToBolt = 10.0;
 
             for ( int i = 0; i < 7; i++ ) {
                 float index = float( i );
-                float y0 = 0.38 - index * 0.11;
-                float y1 = y0 - 0.11;
-                float x0 = 0.09 * sin( seed * 1.7 + index * 2.8 );
-                float x1 = 0.09 * sin( seed * 1.7 + ( index + 1.0 ) * 2.8 );
-                float z0 = 0.055 * cos( seed * 1.3 + index * 2.1 );
-                float z1 = 0.055 * cos( seed * 1.3 + ( index + 1.0 ) * 2.1 );
+                float y0 = ( 0.38 - index * 0.11 ) * scale;
+                float y1 = ( 0.27 - index * 0.11 ) * scale;
+                float x0 = 0.09 * scale * randomness * sin( seed * 1.7 + index * 2.8 );
+                float x1 = 0.09 * scale * randomness * sin( seed * 1.7 + ( index + 1.0 ) * 2.8 );
+                float z0 = 0.055 * scale * randomness * cos( seed * 1.3 + index * 2.1 );
+                float z1 = 0.055 * scale * randomness * cos( seed * 1.3 + ( index + 1.0 ) * 2.1 );
 
                 distanceToBolt = min(
                     distanceToBolt,
@@ -69,9 +73,10 @@ export class LightningStorm {
                         ? -1.0 : 1.0;
                     vec3 branchStart = vec3( x1, y1, z1 );
                     vec3 branchEnd = branchStart + vec3(
-                        branchSide * ( 0.13 + abs( sin( seed * 1.9 + index * 3.1 ) ) * 0.10 ),
-                        -0.10,
-                        0.09 * cos( seed * 2.7 + index * 2.4 )
+                        branchSide * ( 0.13 + abs( sin( seed * 1.9 + index * 3.1 ) ) * 0.10 )
+                            * scale * randomness,
+                        -0.10 * scale,
+                        0.09 * scale * randomness * cos( seed * 2.7 + index * 2.4 )
                     );
                     distanceToBolt = min(
                         distanceToBolt,
@@ -137,10 +142,28 @@ export class LightningStorm {
                     * dsnStormCloudColor * ( 0.48 + 0.52 * broadCloud );
                 cloudOpacity += ( 1.0 - cloudOpacity ) * sampleOpacity;
 
-                float boltDistance = dsnStormBoltDistance( p, boltSeed );
-                float core = exp( -boltDistance * 82.0 );
-                float halo = exp( -boltDistance * 24.0 );
-                boltLight += ( core + halo * 0.12 ) * flash * stepLength * 8.0;
+                for ( int boltIndex = 0; boltIndex < 10; boltIndex++ ) {
+                    if ( float( boltIndex ) >= dsnStormLightningCount ) break;
+
+                    float index = float( boltIndex );
+                    float seed = boltSeed + index * 17.0;
+                    vec3 scatterOffset = (
+                        vec3(
+                            dsnStormHash( vec3( seed, 1.0, 2.0 ) ),
+                            dsnStormHash( vec3( seed, 3.0, 4.0 ) ),
+                            dsnStormHash( vec3( seed, 5.0, 6.0 ) )
+                        ) - 0.5
+                    ) * 2.0 * ( dsnStormLightningScatter - 1.0 ) * 0.035;
+                    float boltDistance = dsnStormBoltDistance(
+                        p - scatterOffset,
+                        seed,
+                        dsnStormLightningScale,
+                        dsnStormLightningRandomness
+                    );
+                    float core = exp( -boltDistance * 82.0 );
+                    float halo = exp( -boltDistance * 24.0 );
+                    boltLight += ( core + halo * 0.12 ) * flash * stepLength * 8.0;
+                }
 
                 t += stepLength;
             }
@@ -195,6 +218,42 @@ export class LightningStorm {
             max: 3,
             step: 0.1,
             uniform: "dsnStormSpeed"
+        });
+        material.addSettingRange({
+            id: "lightningCount",
+            name: "Lightning count",
+            defaultValue: 1,
+            min: 1,
+            max: 10,
+            step: 1,
+            uniform: "dsnStormLightningCount"
+        });
+        material.addSettingRange({
+            id: "lightningScale",
+            name: "Lightning scale",
+            defaultValue: 1,
+            min: 1,
+            max: 10,
+            step: 0.1,
+            uniform: "dsnStormLightningScale"
+        });
+        material.addSettingRange({
+            id: "lightningScatter",
+            name: "Lightning scatter",
+            defaultValue: 1,
+            min: 1,
+            max: 10,
+            step: 0.1,
+            uniform: "dsnStormLightningScatter"
+        });
+        material.addSettingRange({
+            id: "lightningRandomness",
+            name: "Lightning randomness",
+            defaultValue: 1,
+            min: 0,
+            max: 10,
+            step: 0.1,
+            uniform: "dsnStormLightningRandomness"
         });
 
         material.registerBeforeShaderCompileCallback(shader => {
