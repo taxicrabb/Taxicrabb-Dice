@@ -4,7 +4,7 @@ export class PocketWizardHat {
     static VERTEX_DECLARATIONS = /* glsl */`
         varying vec3 vDsnWizardHatPosition;
         varying vec3 vDsnWizardHatRay;
-        varying vec3 vDsnWizardHatUp;`;
+        varying vec3 vDsnWizardHatScreenDirection;`;
 
     static FRAGMENT_DECLARATIONS = /* glsl */`
         uniform vec3 dsnWizardHatColor;
@@ -14,7 +14,7 @@ export class PocketWizardHat {
 
         varying vec3 vDsnWizardHatPosition;
         varying vec3 vDsnWizardHatRay;
-        varying vec3 vDsnWizardHatUp;
+        varying vec3 vDsnWizardHatScreenDirection;
 
         float dsnWizardHatCappedCylinder( vec3 p, float halfHeight, float radius ) {
             vec2 d = vec2( length( p.xz ) - radius, abs( p.y ) - halfHeight );
@@ -93,13 +93,14 @@ export class PocketWizardHat {
         }
 
         vec3 dsnWizardHat() {
-            vec3 up = normalize( vDsnWizardHatUp );
-            vec3 reference = abs( up.z ) < 0.99 ? vec3( 0.0, 0.0, 1.0 ) : vec3( 1.0, 0.0, 0.0 );
-            vec3 right = normalize( cross( up, reference ) );
-            vec3 forward = normalize( cross( right, up ) );
-            mat3 hatBasis = mat3( right, up, forward );
+            vec3 pointDirection = normalize( vDsnWizardHatScreenDirection );
+            vec3 reference = abs( pointDirection.z ) < 0.99
+                ? vec3( 0.0, 0.0, 1.0 ) : vec3( 1.0, 0.0, 0.0 );
+            vec3 right = normalize( cross( pointDirection, reference ) );
+            vec3 forward = normalize( cross( right, pointDirection ) );
+            mat3 hatBasis = mat3( right, pointDirection, forward );
 
-            // Orient the hat's point along world up and scale it slightly smaller on d4s.
+            // Point the hat to the screen's upper right and scale it smaller on d4s.
             vec3 origin = transpose( hatBasis ) * vDsnWizardHatPosition
                 / diceSize() * 1.068 * DSN_WIZARD_HAT_SCALE;
             vec3 ray = transpose( hatBasis ) * normalize( vDsnWizardHatRay );
@@ -212,7 +213,8 @@ export class PocketWizardHat {
                     vDsnWizardHatPosition = position;`)
                 .replace("#include <project_vertex>", /* glsl */`#include <project_vertex>
                     vDsnWizardHatRay = transpose( mat3( modelViewMatrix ) ) * mvPosition.xyz;
-                    vDsnWizardHatUp = transpose( mat3( modelMatrix ) ) * vec3( 0.0, 1.0, 0.0 );`);
+                    vDsnWizardHatScreenDirection = transpose( mat3( modelViewMatrix ) )
+                        * normalize( vec3( 1.0, 1.0, 0.0 ) );`);
 
             shader.fragmentShader = shader.fragmentShader
                 .replace("#include <common>", `#include <common>
