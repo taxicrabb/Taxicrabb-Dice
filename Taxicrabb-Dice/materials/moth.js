@@ -1,4 +1,4 @@
-import { DiceMaterial } from '../../dice-so-nice/api.js';
+import { DiceMaterial } from '../DiceMaterial.js';
 
 export class PocketLunaMoth {
     static VERTEX_DECLARATIONS = /* glsl */`
@@ -32,85 +32,43 @@ export class PocketLunaMoth {
             return length( pa - ba * h ) - radius;
         }
 
-        float dsnMothWing( vec3 p, float angle, float span, float width, float thickness ) {
-            float c = cos( angle );
-            float s = sin( angle );
-            vec2 q = vec2( c * p.x + s * p.y, -s * p.x + c * p.y );
-            float along = q.y;
-            float t = clamp( along / span, 0.0, 1.0 );
-            float profile = pow( max( sin( 3.14159265 * t ), 0.0 ), 0.68 );
-            float curve = width * 0.16 * t * t;
-            float across = abs( q.x - curve ) - width * profile;
-            float ends = max( -along, along - span );
-            float planar = max( across, ends );
-            float depth = abs( p.z ) - thickness;
-            return length( max( vec2( planar, depth ), 0.0 ) )
-                + min( max( planar, depth ), 0.0 );
-        }
-
-        float dsnMothLine2( vec2 p, vec2 a, vec2 b ) {
-            vec2 pa = p - a;
-            vec2 ba = b - a;
-            float h = clamp( dot( pa, ba ) / dot( ba, ba ), 0.0, 1.0 );
-            return length( pa - ba * h );
-        }
-
         float dsnMothMap( vec3 p ) {
             float flap = 0.045 * sin( dsnMothTime * 2.4 );
 
-            float moth = dsnMothWing( p, 0.62 + flap, 0.48, 0.19, 0.022 );
-            moth = min( moth, dsnMothWing( p, -0.62 - flap, 0.48, 0.19, 0.022 ) );
-            moth = min( moth, dsnMothWing( p - vec3( 0.0, -0.10, 0.0 ), 2.15 + flap, 0.39, 0.16, 0.02 ) );
-            moth = min( moth, dsnMothWing( p - vec3( 0.0, -0.10, 0.0 ), -2.15 - flap, 0.39, 0.16, 0.02 ) );
-
-            // Long, fine hindwing tails are the luna moth's signature shape.
-            moth = min( moth, dsnMothSegment(
-                p, vec3( -0.20, -0.39, 0.0 ), vec3( -0.31, -0.72, 0.0 ), 0.014
-            ) );
-            moth = min( moth, dsnMothSegment(
-                p, vec3( 0.20, -0.39, 0.0 ), vec3( 0.31, -0.72, 0.0 ), 0.014
-            ) );
-
-            // Tapered abdomen, thorax, and round head.
+            float moth = dsnMothEllipsoid(
+                p, vec3( 0.0, 0.10, 0.0 ), vec3( 0.22, 0.34, 0.045 ), 0.48 + flap
+            );
             moth = min( moth, dsnMothEllipsoid(
-                p, vec3( 0.0, -0.20, 0.0 ), vec3( 0.052, 0.27, 0.055 ), 0.0
+                p, vec3( 0.0, 0.10, 0.0 ), vec3( 0.22, 0.34, 0.045 ), -0.48 - flap
+            ) );
+
+            moth = min( moth, dsnMothEllipsoid(
+                p, vec3( 0.0, -0.18, 0.0 ), vec3( 0.21, 0.23, 0.04 ), -0.32 - flap
             ) );
             moth = min( moth, dsnMothEllipsoid(
-                p, vec3( 0.0, 0.08, 0.0 ), vec3( 0.065, 0.15, 0.065 ), 0.0
+                p, vec3( 0.0, -0.18, 0.0 ), vec3( 0.21, 0.23, 0.04 ), 0.32 + flap
+            ) );
+
+            moth = min( moth, dsnMothEllipsoid(
+                p, vec3( 0.0, -0.02, 0.0 ), vec3( 0.055, 0.29, 0.06 ), 0.0
             ) );
             moth = min( moth, dsnMothEllipsoid(
-                p, vec3( 0.0, 0.27, 0.015 ), vec3( 0.075, 0.07, 0.065 ), 0.0
+                p, vec3( 0.0, 0.29, 0.015 ), vec3( 0.075, 0.07, 0.065 ), 0.0
             ) );
 
-            // Comb-like antennae and delicate legs.
             moth = min( moth, dsnMothSegment(
-                p, vec3( -0.025, 0.32, 0.0 ), vec3( -0.15, 0.47, 0.0 ), 0.008
+                p, vec3( -0.18, -0.29, 0.0 ), vec3( -0.32, -0.61, 0.0 ), 0.018
             ) );
             moth = min( moth, dsnMothSegment(
-                p, vec3( 0.025, 0.32, 0.0 ), vec3( 0.15, 0.47, 0.0 ), 0.008
+                p, vec3( 0.18, -0.29, 0.0 ), vec3( 0.32, -0.61, 0.0 ), 0.018
             ) );
-            for ( int i = 0; i < 5; i++ ) {
-                float t = float( i ) / 4.0;
-                float y = 0.34 + t * 0.10;
-                float x = 0.04 + t * 0.09;
-                moth = min( moth, dsnMothSegment(
-                    p, vec3( -x, y, 0.0 ), vec3( -x - 0.045, y + 0.025, 0.0 ), 0.006
-                ) );
-                moth = min( moth, dsnMothSegment(
-                    p, vec3( x, y, 0.0 ), vec3( x + 0.045, y + 0.025, 0.0 ), 0.006
-                ) );
-            }
 
-            for ( int i = 0; i < 3; i++ ) {
-                float y = 0.02 - float( i ) * 0.11;
-                float x = 0.045 + float( i ) * 0.02;
-                moth = min( moth, dsnMothSegment(
-                    p, vec3( -x, y, 0.0 ), vec3( -0.14, y - 0.12, 0.0 ), 0.008
-                ) );
-                moth = min( moth, dsnMothSegment(
-                    p, vec3( x, y, 0.0 ), vec3( 0.14, y - 0.12, 0.0 ), 0.008
-                ) );
-            }
+            moth = min( moth, dsnMothSegment(
+                p, vec3( -0.035, 0.32, 0.0 ), vec3( -0.13, 0.49, 0.0 ), 0.012
+            ) );
+            moth = min( moth, dsnMothSegment(
+                p, vec3( 0.035, 0.32, 0.0 ), vec3( 0.13, 0.49, 0.0 ), 0.012
+            ) );
 
             return moth;
         }
@@ -168,31 +126,15 @@ export class PocketLunaMoth {
             float diffuse = max( dot( normal, normalize( vec3( 0.4, 0.7, 1.0 ) ) ), 0.0 );
             float rim = pow( 1.0 - max( dot( normal, -ray ), 0.0 ), 2.0 );
 
-            // Luna moths have pale, translucent-looking eyespots and fine veins.
-            float leftFore = length( ( hit.xy - vec2( -0.12, 0.22 ) ) * vec2( 1.0, 1.25 ) );
-            float rightFore = length( ( hit.xy - vec2( 0.12, 0.22 ) ) * vec2( 1.0, 1.25 ) );
-            float leftHind = length( ( hit.xy - vec2( -0.18, -0.25 ) ) * vec2( 1.0, 1.15 ) );
-            float rightHind = length( ( hit.xy - vec2( 0.18, -0.25 ) ) * vec2( 1.0, 1.15 ) );
+            // Paired eyespots on the forewings.
+            float leftSpot = length( ( hit.xy - vec2( -0.19, 0.19 ) ) * vec2( 1.0, 1.3 ) );
+            float rightSpot = length( ( hit.xy - vec2( 0.19, 0.19 ) ) * vec2( 1.0, 1.3 ) );
             float spots = max(
-                max( 1.0 - smoothstep( 0.009, 0.018, abs( leftFore - 0.052 ) ),
-                    1.0 - smoothstep( 0.009, 0.018, abs( rightFore - 0.052 ) ) ),
-                max( 1.0 - smoothstep( 0.008, 0.017, abs( leftHind - 0.042 ) ),
-                    1.0 - smoothstep( 0.008, 0.017, abs( rightHind - 0.042 ) ) )
+                1.0 - smoothstep( 0.012, 0.025, abs( leftSpot - 0.065 ) ),
+                1.0 - smoothstep( 0.012, 0.025, abs( rightSpot - 0.065 ) )
             );
-            float veinDistance = min(
-                min( dsnMothLine2( hit.xy, vec2( 0.0, 0.10 ), vec2( -0.29, 0.46 ) ),
-                    dsnMothLine2( hit.xy, vec2( 0.0, 0.10 ), vec2( 0.29, 0.46 ) ) ),
-                min( dsnMothLine2( hit.xy, vec2( 0.0, -0.10 ), vec2( -0.28, -0.45 ) ),
-                    dsnMothLine2( hit.xy, vec2( 0.0, -0.10 ), vec2( 0.28, -0.45 ) ) )
-            );
-            float veins = 1.0 - smoothstep( 0.004, 0.012, veinDistance );
-            float abdomenBands = ( 1.0 - smoothstep( 0.012, 0.028,
-                abs( mod( hit.y + 0.20, 0.075 ) - 0.0375 ) ) )
-                * ( 1.0 - smoothstep( 0.07, 0.12, abs( hit.x ) ) );
 
-            vec3 surfaceColor = dsnMothWing * ( 0.92 + veins * 0.10 );
-            surfaceColor = mix( surfaceColor, dsnMothGlow * 0.72, spots * 0.9 );
-            surfaceColor = mix( surfaceColor, dsnMothGlow * 0.78, abdomenBands * 0.55 );
+            vec3 surfaceColor = mix( dsnMothWing, dsnMothGlow, spots * 0.8 );
             return dsnMothIntensity * (
                 surfaceColor * ( 0.25 + 0.75 * diffuse )
                 + dsnMothGlow * rim * 0.55
@@ -200,12 +142,12 @@ export class PocketLunaMoth {
         }`;
 
     static create() {
-        const material = new DiceMaterial("taxicrabb-dice.pocket_luna_moth", "Pocket Luna Moth", "Taxicrabb Dice")
+        const material = new DiceMaterial("pocket_luna_moth", "DICESONICE.MaterialPocketLunaMoth")
             .setBase("physical", {
                 metalness: 0,
-                roughness: 0.32,
-                clearcoat: 0.45,
-                clearcoatRoughness: 0.16
+                roughness: 0.12,
+                clearcoat: 1,
+                clearcoatRoughness: 0.03
             })
             .setFallback("glass")
             .setAnimated()
@@ -213,19 +155,19 @@ export class PocketLunaMoth {
 
         material.addSettingColor({
             id: "wing",
-            name: "Wing color",
-            defaultValue: "#9dcc55",
+            name: "DICESONICE.MaterialPocketLunaMothWing",
+            defaultValue: "#b5e88b",
             uniform: "dsnMothWing"
         });
         material.addSettingColor({
             id: "glow",
-            name: "Glow color",
-            defaultValue: "#f4e7b0",
+            name: "DICESONICE.MaterialPocketLunaMothGlow",
+            defaultValue: "#fff0a6",
             uniform: "dsnMothGlow"
         });
         material.addSettingRange({
             id: "intensity",
-            name: "Glow intensity",
+            name: "DICESONICE.MaterialPocketLunaMothIntensity",
             defaultValue: 1,
             min: 0,
             max: 2,
