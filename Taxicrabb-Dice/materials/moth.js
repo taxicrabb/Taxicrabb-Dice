@@ -1,6 +1,6 @@
 import { DiceMaterial } from '../../dice-so-nice/api.js';
 
-export class PocketLunaMoth {
+export class LunaMoth {
     static VERTEX_DECLARATIONS = /* glsl */`
         varying vec3 vDsnMothPosition;
         varying vec3 vDsnMothRay;`;
@@ -142,7 +142,7 @@ export class PocketLunaMoth {
         }`;
 
     static create() {
-        const material = new DiceMaterial("pocket_luna_moth", "DICESONICE.MaterialPocketLunaMoth")
+        const material = new DiceMaterial("luna_moth", "DICESONICE.MaterialLunaMoth")
             .setBase("physical", {
                 metalness: 0,
                 roughness: 0.12,
@@ -155,19 +155,19 @@ export class PocketLunaMoth {
 
         material.addSettingColor({
             id: "wing",
-            name: "DICESONICE.MaterialPocketLunaMothWing",
+            name: "DICESONICE.MaterialLunaMothWing",
             defaultValue: "#b5e88b",
             uniform: "dsnMothWing"
         });
         material.addSettingColor({
             id: "glow",
-            name: "DICESONICE.MaterialPocketLunaMothGlow",
+            name: "DICESONICE.MaterialLunaMothGlow",
             defaultValue: "#fff0a6",
             uniform: "dsnMothGlow"
         });
         material.addSettingRange({
             id: "intensity",
-            name: "DICESONICE.MaterialPocketLunaMothIntensity",
+            name: "DICESONICE.MaterialLunaMothIntensity",
             defaultValue: 1,
             min: 0,
             max: 2,
@@ -179,7 +179,7 @@ export class PocketLunaMoth {
             shader.uniforms.dsnMothTime = game.dice3d.uniforms.time;
 
             shader.vertexShader = shader.vertexShader
-                .replace("#include <common>", `#include <common>${PocketLunaMoth.VERTEX_DECLARATIONS}`)
+                .replace("#include <common>", `#include <common>${LunaMoth.VERTEX_DECLARATIONS}`)
                 .replace("#include <begin_vertex>", /* glsl */`#include <begin_vertex>
                     vDsnMothPosition = position;`)
                 .replace("#include <project_vertex>", /* glsl */`#include <project_vertex>
@@ -187,7 +187,7 @@ export class PocketLunaMoth {
 
             shader.fragmentShader = shader.fragmentShader
                 .replace("#include <common>", `#include <common>
-                    ${PocketLunaMoth.FRAGMENT_DECLARATIONS}`)
+                    ${LunaMoth.FRAGMENT_DECLARATIONS}`)
                 .replace("#include <map_fragment>", /* glsl */`#include <map_fragment>
                     float dsnMothOnLabel = smoothstep( -0.05, 0.05, diceLabelOutline() );
                     diffuseColor.rgb = mix( diffuseColor.rgb * 0.18, diffuseColor.rgb, dsnMothOnLabel );`)

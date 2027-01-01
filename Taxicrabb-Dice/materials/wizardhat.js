@@ -1,6 +1,6 @@
 import { DiceMaterial } from '../../dice-so-nice/api.js';
 
-export class PocketWizardHat {
+export class WizardHat {
     static VERTEX_DECLARATIONS = /* glsl */`
         varying vec3 vDsnWizardHatPosition;
         varying vec3 vDsnWizardHatRay;
@@ -11,6 +11,7 @@ export class PocketWizardHat {
         uniform vec3 dsnWizardHatGlow;
         uniform float dsnWizardHatIntensity;
         uniform float dsnWizardHatParticleSize;
+        uniform float dsnWizardHatHueVariation;
         uniform float dsnWizardHatTime;
 
         varying vec3 vDsnWizardHatPosition;
@@ -42,7 +43,21 @@ export class PocketWizardHat {
             return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) * 43758.5453 );
         }
 
-        float dsnWizardHatParticles( vec2 uv, float scale, float density, float size ) {
+        vec3 dsnWizardHatHueShift( vec3 color, float turns ) {
+            float y = dot( color, vec3( 0.299, 0.587, 0.114 ) );
+            float i = dot( color, vec3( 0.596, -0.274, -0.322 ) );
+            float q = dot( color, vec3( 0.211, -0.523, 0.312 ) );
+            float angle = turns * 6.2831853;
+            float rotatedI = i * cos( angle ) - q * sin( angle );
+            float rotatedQ = i * sin( angle ) + q * cos( angle );
+            return clamp( vec3(
+                y + 0.956 * rotatedI + 0.621 * rotatedQ,
+                y - 0.272 * rotatedI - 0.647 * rotatedQ,
+                y - 1.106 * rotatedI + 1.703 * rotatedQ
+            ), 0.0, 1.0 );
+        }
+
+        vec3 dsnWizardHatParticles( vec2 uv, float scale, float density, float size ) {
             vec2 grid = uv * scale + vec2( dsnWizardHatTime * 0.035, -dsnWizardHatTime * 0.021 );
             vec2 cell = floor( grid );
             vec2 local = fract( grid ) - 0.5;
@@ -59,7 +74,10 @@ export class PocketWizardHat {
                 dsnWizardHatTime * ( 2.5 + 5.0 * dsnWizardHatHash( cell + 17.2 ) )
                     + seed * 40.0
             );
-            return ( particle + halo * 0.12 ) * step( 1.0 - density, seed ) * twinkle;
+            float contribution = ( particle + halo * 0.12 )
+                * step( 1.0 - density, seed ) * twinkle;
+            float hueShift = dsnWizardHatHueVariation * 0.1 * ( seed - 0.5 );
+            return dsnWizardHatHueShift( dsnWizardHatGlow, hueShift ) * contribution;
         }
 
         float dsnWizardHatMap( vec3 p ) {
@@ -131,21 +149,21 @@ export class PocketWizardHat {
             // Layered particle fields drift at different depths for a parallax effect.
             vec2 starUv = hit.xy + hit.z * vec2( 0.35, 0.18 );
             vec2 viewShift = ray.xy * 0.12;
-            float farParticles = dsnWizardHatParticles(
+            vec3 farParticles = dsnWizardHatParticles(
                 starUv + viewShift * 0.25,
                 34.0, 0.09, 0.045
             );
-            float midParticles = dsnWizardHatParticles(
+            vec3 midParticles = dsnWizardHatParticles(
                 starUv + viewShift * 0.65,
                 52.0, 0.12, 0.035
             );
-            float nearParticles = dsnWizardHatParticles(
+            vec3 nearParticles = dsnWizardHatParticles(
                 starUv + viewShift,
                 76.0, 0.06, 0.024
             );
-            float particles = farParticles * 0.45 + midParticles * 0.72 + nearParticles;
+            vec3 particles = farParticles * 0.45 + midParticles * 0.72 + nearParticles;
             vec3 fabric = dsnWizardHatColor * ( 0.72 + 0.08 * sin( hit.y * 9.0 + hit.z * 5.0 ) )
-                + dsnWizardHatGlow * particles;
+                + particles;
 
             vec3 specular = dsnWizardHatGlow * pow( max( dot( reflect( -normalize( vec3( 0.4, 0.7, 1.0 ) ), normal ), -ray ), 0.0 ), 18.0 ) * 0.35;
 
@@ -157,7 +175,7 @@ export class PocketWizardHat {
         }`;
 
     static create() {
-        const material = new DiceMaterial("taxicrabb-dice.pocket_wizard_hat", "Pocket Wizard Hat", "Taxicrabb Dice")
+        const material = new DiceMaterial("taxicrabb-dice.wizard_hat", "Wizard Hat", "Taxicrabb Dice")
             .setBase("physical", {
                 metalness: 0,
                 roughness: 0.28,
@@ -198,13 +216,22 @@ export class PocketWizardHat {
             step: 0.1,
             uniform: "dsnWizardHatParticleSize"
         });
+        material.addSettingRange({
+            id: "hueVariation",
+            name: "Particle hue variation",
+            defaultValue: 0,
+            min: 0,
+            max: 10,
+            step: 0.1,
+            uniform: "dsnWizardHatHueVariation"
+        });
 
         material.registerBeforeShaderCompileCallback((shader, _material, diceType) => {
             const hatScale = diceType === "d4" ? "0.85" : "1.0";
             shader.uniforms.dsnWizardHatTime = game.dice3d.uniforms.time;
 
             shader.vertexShader = shader.vertexShader
-                .replace("#include <common>", `#include <common>${PocketWizardHat.VERTEX_DECLARATIONS}`)
+                .replace("#include <common>", `#include <common>${WizardHat.VERTEX_DECLARATIONS}`)
                 .replace("#include <begin_vertex>", /* glsl */`#include <begin_vertex>
                     vDsnWizardHatPosition = position;`)
                 .replace("#include <project_vertex>", /* glsl */`#include <project_vertex>
@@ -213,7 +240,7 @@ export class PocketWizardHat {
             shader.fragmentShader = shader.fragmentShader
                 .replace("#include <common>", `#include <common>
                     #define DSN_WIZARD_HAT_SCALE ${hatScale}
-                    ${PocketWizardHat.FRAGMENT_DECLARATIONS}`)
+                    ${WizardHat.FRAGMENT_DECLARATIONS}`)
                 .replace("#include <map_fragment>", /* glsl */`#include <map_fragment>
                     float dsnWizardHatOnLabel = smoothstep( -0.05, 0.05, diceLabelOutline() );
                     diffuseColor.rgb = mix( diffuseColor.rgb * 0.18, diffuseColor.rgb, dsnWizardHatOnLabel );`)

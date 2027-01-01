@@ -1,6 +1,6 @@
 import { DiceMaterial } from '../../dice-so-nice/api.js';
 
-export class PocketCoinHoard {
+export class CoinHoard {
     static VERTEX_DECLARATIONS = /* glsl */`
         varying vec3 vDsnHoardPosition;
         varying vec3 vDsnHoardRay;`;
@@ -177,8 +177,8 @@ export class PocketCoinHoard {
 
     static create() {
         const material = new DiceMaterial(
-            "taxicrabb-dice.pocket_coin_hoard",
-            "Pocket Coin Hoard",
+            "taxicrabb-dice.coin_hoard",
+            "Coin Hoard",
             "Taxicrabb Dice"
         )
             .setBase("physical", {
@@ -226,7 +226,7 @@ export class PocketCoinHoard {
             shader.uniforms.dsnHoardTime = game.dice3d.uniforms.time;
 
             shader.vertexShader = shader.vertexShader
-                .replace("#include <common>", `#include <common>${PocketCoinHoard.VERTEX_DECLARATIONS}`)
+                .replace("#include <common>", `#include <common>${CoinHoard.VERTEX_DECLARATIONS}`)
                 .replace("#include <begin_vertex>", /* glsl */`#include <begin_vertex>
                     vDsnHoardPosition = position;`)
                 .replace("#include <project_vertex>", /* glsl */`#include <project_vertex>
@@ -234,7 +234,7 @@ export class PocketCoinHoard {
 
             shader.fragmentShader = shader.fragmentShader
                 .replace("#include <common>", `#include <common>
-                    ${PocketCoinHoard.FRAGMENT_DECLARATIONS}`)
+                    ${CoinHoard.FRAGMENT_DECLARATIONS}`)
                 .replace("#include <map_fragment>", /* glsl */`#include <map_fragment>
                     float dsnHoardOnLabel = smoothstep( -0.05, 0.05, diceLabelOutline() );
                     diffuseColor.rgb = mix( diffuseColor.rgb * 0.18, diffuseColor.rgb, dsnHoardOnLabel );`)
@@ -261,7 +261,7 @@ export class PocketCoinHoard {
                 };
             });
         } else {
-            console.warn("Dice So Nice! material result events are unavailable; Pocket Coin Hoard will load without roll reactions.");
+            console.warn("Dice So Nice! material result events are unavailable; Coin Hoard will load without roll reactions.");
         }
 
         return material;

@@ -1,6 +1,6 @@
 import { DiceMaterial } from '../../dice-so-nice/api.js';
 
-export class PocketDragonEgg {
+export class DragonEgg {
     static VERTEX_DECLARATIONS = /* glsl */`
         varying vec3 vDsnDragonEggPosition;
         varying vec3 vDsnDragonEggRay;`;
@@ -124,8 +124,8 @@ export class PocketDragonEgg {
 
     static create() {
         const material = new DiceMaterial(
-            "taxicrabb-dice.pocket_dragon_egg",
-            "Pocket Dragon Egg",
+            "taxicrabb-dice.dragon_egg",
+            "Dragon Egg",
             "Taxicrabb Dice"
         )
             .setBase("physical", {
@@ -191,7 +191,7 @@ export class PocketDragonEgg {
             shader.uniforms.dsnDragonEggTime = game.dice3d.uniforms.time;
 
             shader.vertexShader = shader.vertexShader
-                .replace("#include <common>", `#include <common>${PocketDragonEgg.VERTEX_DECLARATIONS}`)
+                .replace("#include <common>", `#include <common>${DragonEgg.VERTEX_DECLARATIONS}`)
                 .replace("#include <begin_vertex>", /* glsl */`#include <begin_vertex>
                     vDsnDragonEggPosition = position;`)
                 .replace("#include <project_vertex>", /* glsl */`#include <project_vertex>
@@ -199,7 +199,7 @@ export class PocketDragonEgg {
 
             shader.fragmentShader = shader.fragmentShader
                 .replace("#include <common>", `#include <common>
-                    ${PocketDragonEgg.FRAGMENT_DECLARATIONS}`)
+                    ${DragonEgg.FRAGMENT_DECLARATIONS}`)
                 .replace("#include <map_fragment>", /* glsl */`#include <map_fragment>
                     float dsnDragonEggOnLabel = smoothstep( -0.05, 0.05, diceLabelOutline() );
                     diffuseColor.rgb = mix( diffuseColor.rgb * 0.18, diffuseColor.rgb, dsnDragonEggOnLabel );`)

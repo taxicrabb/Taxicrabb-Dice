@@ -1,6 +1,6 @@
 import { DiceMaterial } from '../../dice-so-nice/api.js';
 
-export class PocketFirework {
+export class Firework {
     static VERTEX_DECLARATIONS = /* glsl */`
         varying vec3 vDsnFireworkPosition;
         varying vec3 vDsnFireworkRay;
@@ -12,12 +12,8 @@ export class PocketFirework {
         uniform float dsnFireworkIntensity;
         uniform float dsnFireworkSpeed;
         uniform float dsnFireworkSize;
-        uniform float dsnFireworkScaleX;
-        uniform float dsnFireworkScaleY;
-        uniform float dsnFireworkScaleZ;
-        uniform float dsnFireworkRotationX;
-        uniform float dsnFireworkRotationY;
-        uniform float dsnFireworkRotationZ;
+        uniform float dsnFireworkScatter;
+        uniform float dsnFireworkStartRandomness;
         uniform float dsnFireworkHueVariation;
         uniform float dsnFireworkTime;
 
@@ -27,24 +23,6 @@ export class PocketFirework {
 
         float dsnFireworkHash( vec2 p ) {
             return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) * 43758.5453 );
-        }
-
-        vec3 dsnFireworkRotate( vec3 p ) {
-            vec3 angle = radians( vec3(
-                dsnFireworkRotationX,
-                dsnFireworkRotationY,
-                dsnFireworkRotationZ
-            ) );
-            float cx = cos( angle.x );
-            float sx = sin( angle.x );
-            float cy = cos( angle.y );
-            float sy = sin( angle.y );
-            float cz = cos( angle.z );
-            float sz = sin( angle.z );
-
-            p = vec3( p.x, cx * p.y - sx * p.z, sx * p.y + cx * p.z );
-            p = vec3( cy * p.x + sy * p.z, p.y, -sy * p.x + cy * p.z );
-            return vec3( cz * p.x - sz * p.y, sz * p.x + cz * p.y, p.z );
         }
 
         vec3 dsnFireworkHue( vec3 color, float turns ) {
@@ -80,9 +58,13 @@ export class PocketFirework {
                 float angle = rotation + cycle * 0.61 + index * 0.392699
                     + ( seed - 0.5 ) * 0.10;
                 vec2 direction = vec2( cos( angle ), sin( angle ) );
-                float radius = phase * ( 0.46 + ( seed - 0.5 ) * 0.06 );
+                float radius = phase * dsnFireworkScatter
+                    * ( 0.46 + ( seed - 0.5 ) * 0.06 );
                 float trail = 0.035 + seed * 0.025;
-                vec2 start = direction * max( radius - trail, 0.0 );
+                float startAngle = dsnFireworkHash( vec2( seed, cycle + index ) ) * 6.2831853;
+                vec2 startOffset = vec2( cos( startAngle ), sin( startAngle ) )
+                    * dsnFireworkStartRandomness * 0.12;
+                vec2 start = direction * max( radius - trail, 0.0 ) + startOffset;
                 vec2 end = direction * radius;
                 float distanceToSpark = dsnFireworkSegment( p - center, start, end );
                 float twinkle = 0.72 + 0.28 * sin( time * ( 7.0 + seed * 3.0 ) + index * 2.4 );
@@ -105,11 +87,9 @@ export class PocketFirework {
             vec3 origin = transpose( fireworkBasis ) * vDsnFireworkPosition
                 / diceSize() * 1.068 / dsnFireworkSize;
             vec3 ray = transpose( fireworkBasis ) * normalize( vDsnFireworkRay );
-            origin = dsnFireworkRotate( origin );
-            ray = dsnFireworkRotate( ray );
-
             float b = dot( origin, ray );
-            float h = b * b - dot( origin, origin ) + 0.8 * 0.8;
+            float fireworkRadius = 0.8 * dsnFireworkScatter;
+            float h = b * b - dot( origin, origin ) + fireworkRadius * fireworkRadius;
             if ( h < 0.0 ) return vec3( 0.0 );
 
             float t = max( -b - sqrt( h ), 0.0 );
@@ -122,7 +102,6 @@ export class PocketFirework {
                 if ( t > end ) break;
 
                 vec3 p = origin + ray * ( t + stepLength * 0.5 );
-                p *= vec3( dsnFireworkScaleX, dsnFireworkScaleY, dsnFireworkScaleZ );
                 float depthFade = exp( -abs( p.z ) * 2.2 );
                 vec2 firstBurst = dsnFireworkBurst( p.xy, time, 0.0, 0.0, vec2( 0.0 ) );
                 vec2 secondBurst = dsnFireworkBurst( p.xy, time, 0.38, 0.31, vec2( 0.13, -0.11 ) );
@@ -142,8 +121,8 @@ export class PocketFirework {
 
     static create() {
         const material = new DiceMaterial(
-            "taxicrabb-dice.pocket_firework",
-            "Pocket Firework",
+            "taxicrabb-dice.firework",
+            "Firework",
             "Taxicrabb Dice"
         )
             .setBase("physical", {
@@ -195,26 +174,24 @@ export class PocketFirework {
             step: 0.1,
             uniform: "dsnFireworkSize"
         });
-        for (const axis of ["X", "Y", "Z"]) {
-            material.addSettingRange({
-                id: `scale${axis}`,
-                name: `${axis.toLowerCase()} scale`,
-                defaultValue: 1,
-                min: 0.1,
-                max: 10,
-                step: 0.1,
-                uniform: `dsnFireworkScale${axis}`
-            });
-            material.addSettingRange({
-                id: `rotation${axis}`,
-                name: `Rotation ${axis} (degrees)`,
-                defaultValue: 0,
-                min: 0,
-                max: 360,
-                step: 1,
-                uniform: `dsnFireworkRotation${axis}`
-            });
-        }
+        material.addSettingRange({
+            id: "scatter",
+            name: "Particle scatter",
+            defaultValue: 1,
+            min: 1,
+            max: 10,
+            step: 0.1,
+            uniform: "dsnFireworkScatter"
+        });
+        material.addSettingRange({
+            id: "startRandomness",
+            name: "Particle start randomness",
+            defaultValue: 0,
+            min: 0,
+            max: 1,
+            step: 0.01,
+            uniform: "dsnFireworkStartRandomness"
+        });
         material.addSettingRange({
             id: "hueVariation",
             name: "Hue variation",
@@ -229,7 +206,7 @@ export class PocketFirework {
             shader.uniforms.dsnFireworkTime = game.dice3d.uniforms.time;
 
             shader.vertexShader = shader.vertexShader
-                .replace("#include <common>", `#include <common>${PocketFirework.VERTEX_DECLARATIONS}`)
+                .replace("#include <common>", `#include <common>${Firework.VERTEX_DECLARATIONS}`)
                 .replace("#include <begin_vertex>", /* glsl */`#include <begin_vertex>
                     vDsnFireworkPosition = position;`)
                 .replace("#include <project_vertex>", /* glsl */`#include <project_vertex>
@@ -238,7 +215,7 @@ export class PocketFirework {
 
             shader.fragmentShader = shader.fragmentShader
                 .replace("#include <common>", `#include <common>
-                    ${PocketFirework.FRAGMENT_DECLARATIONS}`)
+                    ${Firework.FRAGMENT_DECLARATIONS}`)
                 .replace("#include <map_fragment>", /* glsl */`#include <map_fragment>
                     float dsnFireworkOnLabel = smoothstep( -0.05, 0.05, diceLabelOutline() );
                     diffuseColor.rgb = mix( diffuseColor.rgb * 0.18, diffuseColor.rgb, dsnFireworkOnLabel );`)

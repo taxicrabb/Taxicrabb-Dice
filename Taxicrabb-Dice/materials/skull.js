@@ -1,6 +1,6 @@
 import { DiceMaterial } from '../../dice-so-nice/api.js';
 
-export class PocketSkull {
+export class Skull {
     static VERTEX_DECLARATIONS = /* glsl */`
         varying vec3 vDsnSkullPosition;
         varying vec3 vDsnSkullRay;`;
@@ -246,7 +246,7 @@ export class PocketSkull {
         }`;
 
     static create() {
-        const material = new DiceMaterial("taxicrabb-dice.pocket_skull", "Pocket Skull", "Taxicrabb Dice")
+        const material = new DiceMaterial("taxicrabb-dice.skull", "Skull", "Taxicrabb Dice")
             .setBase("physical", {
                 metalness: 0,
                 roughness: 0.28,
@@ -283,7 +283,7 @@ export class PocketSkull {
             shader.uniforms.dsnSkullTime = game.dice3d.uniforms.time;
 
             shader.vertexShader = shader.vertexShader
-                .replace("#include <common>", `#include <common>${PocketSkull.VERTEX_DECLARATIONS}`)
+                .replace("#include <common>", `#include <common>${Skull.VERTEX_DECLARATIONS}`)
                 .replace("#include <begin_vertex>", /* glsl */`#include <begin_vertex>
                     vDsnSkullPosition = position;`)
                 .replace("#include <project_vertex>", /* glsl */`#include <project_vertex>
@@ -291,7 +291,7 @@ export class PocketSkull {
 
             shader.fragmentShader = shader.fragmentShader
                 .replace("#include <common>", `#include <common>
-                    ${PocketSkull.FRAGMENT_DECLARATIONS}`)
+                    ${Skull.FRAGMENT_DECLARATIONS}`)
                 .replace("#include <map_fragment>", /* glsl */`#include <map_fragment>
                     float dsnSkullOnLabel = smoothstep( -0.05, 0.05, diceLabelOutline() );
                     diffuseColor.rgb = mix( diffuseColor.rgb * 0.18, diffuseColor.rgb, dsnSkullOnLabel );`)

@@ -1,6 +1,6 @@
 import { DiceMaterial } from '../../dice-so-nice/api.js';
 
-export class PocketRunes {
+export class Runes {
     static VERTEX_DECLARATIONS = /* glsl */`
         varying vec3 vDsnRunesPosition;
         varying vec3 vDsnRunesRay;
@@ -15,6 +15,9 @@ export class PocketRunes {
         uniform float dsnRunesScaleX;
         uniform float dsnRunesScaleY;
         uniform float dsnRunesScaleZ;
+        uniform float dsnRunesRotationX;
+        uniform float dsnRunesRotationY;
+        uniform float dsnRunesRotationZ;
         uniform float dsnRunesHueVariation;
         uniform float dsnRunesTime;
 
@@ -38,6 +41,24 @@ export class PocketRunes {
                 y - 0.272 * rotatedI - 0.647 * rotatedQ,
                 y - 1.106 * rotatedI + 1.703 * rotatedQ
             ), 0.0, 1.0 );
+        }
+
+        vec3 dsnRunesRotate( vec3 p ) {
+            vec3 angle = radians( vec3(
+                dsnRunesRotationX,
+                dsnRunesRotationY,
+                dsnRunesRotationZ
+            ) );
+            float cx = cos( angle.x );
+            float sx = sin( angle.x );
+            float cy = cos( angle.y );
+            float sy = sin( angle.y );
+            float cz = cos( angle.z );
+            float sz = sin( angle.z );
+
+            p = vec3( p.x, cx * p.y - sx * p.z, sx * p.y + cx * p.z );
+            p = vec3( cy * p.x + sy * p.z, p.y, -sy * p.x + cy * p.z );
+            return vec3( cz * p.x - sz * p.y, sz * p.x + cz * p.y, p.z );
         }
 
         float dsnRunesSegment( vec2 p, vec2 a, vec2 b ) {
@@ -131,6 +152,8 @@ export class PocketRunes {
             float time = dsnRunesTime * dsnRunesSpeed;
             vec3 origin = transpose( runeBasis ) * vDsnRunesPosition / diceSize() * 1.068;
             vec3 ray = transpose( runeBasis ) * normalize( vDsnRunesRay );
+            origin = dsnRunesRotate( origin );
+            ray = dsnRunesRotate( ray );
 
             float b = dot( origin, ray );
             float h = b * b - dot( origin, origin ) + 0.72 * 0.72;
@@ -169,8 +192,8 @@ export class PocketRunes {
 
     static create() {
         const material = new DiceMaterial(
-            "taxicrabb-dice.pocket_runes",
-            "Pocket Magical Runes",
+            "taxicrabb-dice.runes",
+            "Magical Runes",
             "Taxicrabb Dice"
         )
             .setBase("physical", {
@@ -232,6 +255,15 @@ export class PocketRunes {
                 step: 0.1,
                 uniform: `dsnRunesScale${axis}`
             });
+            material.addSettingRange({
+                id: `rotation${axis}`,
+                name: `Rotation ${axis} (degrees)`,
+                defaultValue: 0,
+                min: 0,
+                max: 360,
+                step: 1,
+                uniform: `dsnRunesRotation${axis}`
+            });
         }
         material.addSettingRange({
             id: "hueVariation",
@@ -247,7 +279,7 @@ export class PocketRunes {
             shader.uniforms.dsnRunesTime = game.dice3d.uniforms.time;
 
             shader.vertexShader = shader.vertexShader
-                .replace("#include <common>", `#include <common>${PocketRunes.VERTEX_DECLARATIONS}`)
+                .replace("#include <common>", `#include <common>${Runes.VERTEX_DECLARATIONS}`)
                 .replace("#include <begin_vertex>", /* glsl */`#include <begin_vertex>
                     vDsnRunesPosition = position;`)
                 .replace("#include <project_vertex>", /* glsl */`#include <project_vertex>
@@ -256,7 +288,7 @@ export class PocketRunes {
 
             shader.fragmentShader = shader.fragmentShader
                 .replace("#include <common>", `#include <common>
-                    ${PocketRunes.FRAGMENT_DECLARATIONS}`)
+                    ${Runes.FRAGMENT_DECLARATIONS}`)
                 .replace("#include <map_fragment>", /* glsl */`#include <map_fragment>
                     float dsnRunesOnLabel = smoothstep( -0.05, 0.05, diceLabelOutline() );
                     diffuseColor.rgb = mix( diffuseColor.rgb * 0.18, diffuseColor.rgb, dsnRunesOnLabel );`)
