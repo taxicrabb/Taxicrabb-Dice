@@ -14,6 +14,9 @@ export class Firework {
         uniform float dsnFireworkSize;
         uniform float dsnFireworkScatter;
         uniform float dsnFireworkStartRandomness;
+        uniform float dsnFireworkRotationX;
+        uniform float dsnFireworkRotationY;
+        uniform float dsnFireworkRotationZ;
         uniform float dsnFireworkHueVariation;
         uniform float dsnFireworkTime;
 
@@ -37,6 +40,24 @@ export class Firework {
                 y - 0.272 * rotatedI - 0.647 * rotatedQ,
                 y - 1.106 * rotatedI + 1.703 * rotatedQ
             ), 0.0, 1.0 );
+        }
+
+        vec3 dsnFireworkRotate( vec3 p ) {
+            vec3 angle = radians( vec3(
+                dsnFireworkRotationX,
+                dsnFireworkRotationY,
+                dsnFireworkRotationZ
+            ) );
+            float cx = cos( angle.x );
+            float sx = sin( angle.x );
+            float cy = cos( angle.y );
+            float sy = sin( angle.y );
+            float cz = cos( angle.z );
+            float sz = sin( angle.z );
+
+            p = vec3( p.x, cx * p.y - sx * p.z, sx * p.y + cx * p.z );
+            p = vec3( cy * p.x + sy * p.z, p.y, -sy * p.x + cy * p.z );
+            return vec3( cz * p.x - sz * p.y, sz * p.x + cz * p.y, p.z );
         }
 
         float dsnFireworkSegment( vec2 p, vec2 a, vec2 b ) {
@@ -87,6 +108,8 @@ export class Firework {
             vec3 origin = transpose( fireworkBasis ) * vDsnFireworkPosition
                 / diceSize() * 1.068 / dsnFireworkSize;
             vec3 ray = transpose( fireworkBasis ) * normalize( vDsnFireworkRay );
+            origin = dsnFireworkRotate( origin );
+            ray = dsnFireworkRotate( ray );
             float b = dot( origin, ray );
             float fireworkRadius = 0.8 * dsnFireworkScatter;
             float h = b * b - dot( origin, origin ) + fireworkRadius * fireworkRadius;
@@ -192,6 +215,17 @@ export class Firework {
             step: 0.01,
             uniform: "dsnFireworkStartRandomness"
         });
+        for (const axis of ["X", "Y", "Z"]) {
+            material.addSettingRange({
+                id: `rotation${axis}`,
+                name: `Rotation ${axis} (degrees)`,
+                defaultValue: 0,
+                min: 0,
+                max: 360,
+                step: 1,
+                uniform: `dsnFireworkRotation${axis}`
+            });
+        }
         material.addSettingRange({
             id: "hueVariation",
             name: "Hue variation",

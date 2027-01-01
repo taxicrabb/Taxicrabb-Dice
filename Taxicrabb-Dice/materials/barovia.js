@@ -15,6 +15,7 @@ export class BaroviaStorm {
         uniform float dsnStormMoonRotationX;
         uniform float dsnStormMoonRotationY;
         uniform float dsnStormMoonRotationZ;
+        uniform vec3 dsnStormMoonColor;
         uniform float dsnStormTime;
 
         varying vec3 vDsnStormPosition;
@@ -146,7 +147,7 @@ export class BaroviaStorm {
                     float crescent = 1.0 - smoothstep(
                         -0.002, 0.002, crescentDistance
                     );
-                    moonLight = vec3( 1.0, 0.025, 0.015 ) * crescent * 3.0;
+                    moonLight = dsnStormMoonColor * crescent * 3.0;
                 }
             }
 
@@ -183,6 +184,12 @@ export class BaroviaStorm {
             name: "Cloud flash color",
             defaultValue: "#a9eaff",
             uniform: "dsnStormLightningColor"
+        });
+        material.addSettingColor({
+            id: "moonColor",
+            name: "Moon color",
+            defaultValue: "#ff0604",
+            uniform: "dsnStormMoonColor"
         });
         material.addSettingRange({
             id: "intensity",
