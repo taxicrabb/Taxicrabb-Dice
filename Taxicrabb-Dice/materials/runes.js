@@ -18,7 +18,11 @@ export class Runes {
         uniform float dsnRunesRotationX;
         uniform float dsnRunesRotationY;
         uniform float dsnRunesRotationZ;
+        uniform float dsnRunesRandomPlacement;
+        uniform float dsnRunesParticleScatter;
+        uniform float dsnRunesScaleVariation;
         uniform float dsnRunesHueVariation;
+        uniform float dsnRunesHueScale;
         uniform float dsnRunesTime;
 
         varying vec3 vDsnRunesPosition;
@@ -118,15 +122,21 @@ export class Runes {
 
             for ( int i = 0; i < 12; i++ ) {
                 float index = float( i );
-                float angle = index * 2.39996323 + 0.16 * sin( index * 1.7 );
-                float radius = 0.1 + 0.39 * fract( index * 0.618034 );
+                float seed = dsnRunesHash( vec2( index, 7.0 ) );
+                float angle = index * 2.39996323 + 0.16 * sin( index * 1.7 )
+                    + ( seed - 0.5 ) * dsnRunesRandomPlacement * 0.12;
+                float radius = 0.1 + 0.39 * fract( index * 0.618034 )
+                    * dsnRunesParticleScatter
+                    + ( dsnRunesHash( vec2( index, 13.0 ) ) - 0.5 )
+                        * dsnRunesRandomPlacement * 0.025;
                 vec3 center = vec3(
                     cos( angle ) * radius,
                     sin( angle ) * radius,
                     ( mod( index, 3.0 ) - 1.0 ) * 0.24
                 );
+                float glyphScale = 1.0 + ( seed - 0.5 ) * dsnRunesScaleVariation * 0.1;
                 float glyphDistance = dsnRunesGlyph(
-                    ( p.xy - center.xy ) / dsnRunesSize,
+                    ( p.xy - center.xy ) / ( dsnRunesSize * glyphScale ),
                     mod( index, 8.0 )
                 );
                 float depthFade = exp( -abs( p.z - center.z ) * 36.0 );
@@ -177,7 +187,7 @@ export class Runes {
                 float waveRadius = fract( time * 0.22 ) * 0.62;
                 float edgeFade = 1.0 - smoothstep( 0.43, 0.62, radialDistance );
                 float emission = exp( -abs( radialDistance - waveRadius ) * 18.0 ) * edgeFade;
-                float hueShift = dsnRunesHueVariation * 0.1
+                float hueShift = dsnRunesHueVariation * dsnRunesHueScale * 0.01
                     * ( dsnRunesHash( floor( p.xy * 12.0 ) ) - 0.5 );
                 runeLight += dsnRunesHue( dsnRunesColor, hueShift )
                     * markings * emission * depthFade * stepLength * 10.0;
@@ -258,7 +268,7 @@ export class Runes {
             material.addSettingRange({
                 id: `rotation${axis}`,
                 name: `Rotation ${axis} (degrees)`,
-                defaultValue: 0,
+                defaultValue: axis === "X" ? 90 : 0,
                 min: 0,
                 max: 360,
                 step: 1,
@@ -273,6 +283,42 @@ export class Runes {
             max: 10,
             step: 0.1,
             uniform: "dsnRunesHueVariation"
+        });
+        material.addSettingRange({
+            id: "randomPlacement",
+            name: "Random particle placement",
+            defaultValue: 0,
+            min: 0,
+            max: 10,
+            step: 0.1,
+            uniform: "dsnRunesRandomPlacement"
+        });
+        material.addSettingRange({
+            id: "particleScatter",
+            name: "Particle scatter",
+            defaultValue: 1,
+            min: 0,
+            max: 10,
+            step: 0.1,
+            uniform: "dsnRunesParticleScatter"
+        });
+        material.addSettingRange({
+            id: "scaleVariation",
+            name: "Scale variation",
+            defaultValue: 0,
+            min: 0,
+            max: 10,
+            step: 0.1,
+            uniform: "dsnRunesScaleVariation"
+        });
+        material.addSettingRange({
+            id: "hueScale",
+            name: "Hue variation scale",
+            defaultValue: 1,
+            min: 0,
+            max: 10,
+            step: 0.1,
+            uniform: "dsnRunesHueScale"
         });
 
         material.registerBeforeShaderCompileCallback(shader => {
