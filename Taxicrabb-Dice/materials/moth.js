@@ -1,4 +1,4 @@
-import { DiceMaterial } from '../DiceMaterial.js';
+import { DiceMaterial } from '../../dice-so-nice/api.js';
 
 export class PocketLunaMoth {
     static VERTEX_DECLARATIONS = /* glsl */`
