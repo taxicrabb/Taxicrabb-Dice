@@ -4,6 +4,7 @@ import { PocketFirework } from './firework.js';
 import { PocketWizardHat } from './wizardhat.js';
 import { PocketDragonEgg } from './dragonegg.js';
 import { PocketCoinHoard } from './hoard.js';
+import { PocketMagicRunes } from './Sigils.js';
 
 export class BuiltinDesigns {
 
@@ -13,6 +14,7 @@ export class BuiltinDesigns {
         PocketFirework,
         PocketWizardHat,
         PocketDragonEgg,
-        PocketCoinHoard
+        PocketCoinHoard,
+        PocketMagicRunes
     ];
 }

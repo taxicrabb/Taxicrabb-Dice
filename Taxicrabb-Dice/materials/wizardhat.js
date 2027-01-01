@@ -42,19 +42,24 @@ export class PocketWizardHat {
             return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) * 43758.5453 );
         }
 
-        float dsnWizardHatStars( vec2 uv, float scale, float threshold, float size ) {
-            vec2 grid = uv * scale;
+        float dsnWizardHatParticles( vec2 uv, float scale, float density, float size ) {
+            vec2 grid = uv * scale + vec2( dsnWizardHatTime * 0.035, -dsnWizardHatTime * 0.021 );
             vec2 cell = floor( grid );
             vec2 local = fract( grid ) - 0.5;
             float seed = dsnWizardHatHash( cell );
-            vec2 center = vec2(
-                dsnWizardHatHash( cell + vec2( 13.7, 7.1 ) ),
-                dsnWizardHatHash( cell + vec2( 5.3, 19.9 ) )
-            ) * 0.72 - 0.36;
-            float radius = size * dsnWizardHatParticleSize
-                * mix( 0.55, 1.35, dsnWizardHatHash( cell + 31.4 ) );
-            float star = 1.0 - smoothstep( radius * 0.35, radius, length( local - center ) );
-            return star * step( threshold, seed );
+            float radius = max(
+                size * dsnWizardHatParticleSize
+                    * mix( 0.65, 1.35, dsnWizardHatHash( cell + 31.4 ) ),
+                0.001
+            );
+            float distanceSquared = dot( local, local );
+            float particle = exp( -distanceSquared / ( radius * radius ) );
+            float halo = exp( -distanceSquared / ( radius * radius * 8.0 ) );
+            float twinkle = 0.55 + 0.45 * sin(
+                dsnWizardHatTime * ( 2.5 + 5.0 * dsnWizardHatHash( cell + 17.2 ) )
+                    + seed * 40.0
+            );
+            return ( particle + halo * 0.12 ) * step( 1.0 - density, seed ) * twinkle;
         }
 
         float dsnWizardHatMap( vec3 p ) {
@@ -123,24 +128,24 @@ export class PocketWizardHat {
             float diffuse = max( dot( normal, normalize( vec3( 0.4, 0.7, 1.0 ) ) ), 0.0 );
             float rim = pow( 1.0 - max( dot( normal, -ray ), 0.0 ), 2.0 );
 
-            // Layered star fields shift at different depths for a parallax effect.
+            // Layered particle fields drift at different depths for a parallax effect.
             vec2 starUv = hit.xy + hit.z * vec2( 0.35, 0.18 );
             vec2 viewShift = ray.xy * 0.12;
-            float farStars = dsnWizardHatStars(
-                starUv + viewShift * 0.25 + vec2( dsnWizardHatTime * 0.004, 0.0 ),
-                34.0, 0.91, 0.045
+            float farParticles = dsnWizardHatParticles(
+                starUv + viewShift * 0.25,
+                34.0, 0.09, 0.045
             );
-            float midStars = dsnWizardHatStars(
-                starUv + viewShift * 0.65 + vec2( -dsnWizardHatTime * 0.007, dsnWizardHatTime * 0.003 ),
-                52.0, 0.88, 0.035
+            float midParticles = dsnWizardHatParticles(
+                starUv + viewShift * 0.65,
+                52.0, 0.12, 0.035
             );
-            float nearStars = dsnWizardHatStars(
-                starUv + viewShift + vec2( dsnWizardHatTime * 0.011, -dsnWizardHatTime * 0.005 ),
-                76.0, 0.94, 0.024
+            float nearParticles = dsnWizardHatParticles(
+                starUv + viewShift,
+                76.0, 0.06, 0.024
             );
-            float stars = farStars * 0.45 + midStars * 0.72 + nearStars;
+            float particles = farParticles * 0.45 + midParticles * 0.72 + nearParticles;
             vec3 fabric = dsnWizardHatColor * ( 0.72 + 0.08 * sin( hit.y * 9.0 + hit.z * 5.0 ) )
-                + dsnWizardHatGlow * stars;
+                + dsnWizardHatGlow * particles;
 
             vec3 specular = dsnWizardHatGlow * pow( max( dot( reflect( -normalize( vec3( 0.4, 0.7, 1.0 ) ), normal ), -ray ), 0.0 ), 18.0 ) * 0.35;
 

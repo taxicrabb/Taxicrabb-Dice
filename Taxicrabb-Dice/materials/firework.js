@@ -15,6 +15,9 @@ export class PocketFirework {
         uniform float dsnFireworkScaleX;
         uniform float dsnFireworkScaleY;
         uniform float dsnFireworkScaleZ;
+        uniform float dsnFireworkRotationX;
+        uniform float dsnFireworkRotationY;
+        uniform float dsnFireworkRotationZ;
         uniform float dsnFireworkHueVariation;
         uniform float dsnFireworkTime;
 
@@ -24,6 +27,24 @@ export class PocketFirework {
 
         float dsnFireworkHash( vec2 p ) {
             return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) * 43758.5453 );
+        }
+
+        vec3 dsnFireworkRotate( vec3 p ) {
+            vec3 angle = radians( vec3(
+                dsnFireworkRotationX,
+                dsnFireworkRotationY,
+                dsnFireworkRotationZ
+            ) );
+            float cx = cos( angle.x );
+            float sx = sin( angle.x );
+            float cy = cos( angle.y );
+            float sy = sin( angle.y );
+            float cz = cos( angle.z );
+            float sz = sin( angle.z );
+
+            p = vec3( p.x, cx * p.y - sx * p.z, sx * p.y + cx * p.z );
+            p = vec3( cy * p.x + sy * p.z, p.y, -sy * p.x + cy * p.z );
+            return vec3( cz * p.x - sz * p.y, sz * p.x + cz * p.y, p.z );
         }
 
         vec3 dsnFireworkHue( vec3 color, float turns ) {
@@ -84,6 +105,8 @@ export class PocketFirework {
             vec3 origin = transpose( fireworkBasis ) * vDsnFireworkPosition
                 / diceSize() * 1.068 / dsnFireworkSize;
             vec3 ray = transpose( fireworkBasis ) * normalize( vDsnFireworkRay );
+            origin = dsnFireworkRotate( origin );
+            ray = dsnFireworkRotate( ray );
 
             float b = dot( origin, ray );
             float h = b * b - dot( origin, origin ) + 0.8 * 0.8;
@@ -181,6 +204,15 @@ export class PocketFirework {
                 max: 10,
                 step: 0.1,
                 uniform: `dsnFireworkScale${axis}`
+            });
+            material.addSettingRange({
+                id: `rotation${axis}`,
+                name: `Rotation ${axis} (degrees)`,
+                defaultValue: 0,
+                min: 0,
+                max: 360,
+                step: 1,
+                uniform: `dsnFireworkRotation${axis}`
             });
         }
         material.addSettingRange({
