@@ -244,23 +244,25 @@ export class PocketCoinHoard {
                     }`);
         });
 
-        material.on(DiceMaterial.DICE_EVENT_TYPE.SPAWN, ({ dice }) => {
-            dice.userData.dsnHoardReaction = 0;
-            const previousOnBeforeRender = dice.onBeforeRender;
-            dice.onBeforeRender = function (...args) {
-                if (typeof previousOnBeforeRender === "function") {
-                    previousOnBeforeRender.apply(this, args);
-                }
+        const resultEvent = DiceMaterial.DICE_EVENT_TYPE?.RESULT;
+        if (typeof material.on === "function" && resultEvent !== undefined) {
+            material.on(resultEvent, ({ dice }) => {
+                const result = Number(dice.forcedResult);
+                dice.userData.dsnHoardReaction = result === 1 ? 1 : result === 20 ? 2 : 0;
 
-                const meshMaterial = args[4];
-                const reaction = meshMaterial?.userData?.dsnHoardReactionUniform;
-                if (reaction) reaction.value = this.userData.dsnHoardReaction;
-            };
-        });
-        material.on(DiceMaterial.DICE_EVENT_TYPE.RESULT, ({ dice }) => {
-            const result = Number(dice.forcedResult);
-            dice.userData.dsnHoardReaction = result === 1 ? 1 : result === 20 ? 2 : 0;
-        });
+                const previousOnBeforeRender = dice.onBeforeRender;
+                dice.onBeforeRender = function (...args) {
+                    if (typeof previousOnBeforeRender === "function") {
+                        previousOnBeforeRender.apply(this, args);
+                    }
+
+                    const reaction = args[4]?.userData?.dsnHoardReactionUniform;
+                    if (reaction) reaction.value = this.userData.dsnHoardReaction;
+                };
+            });
+        } else {
+            console.warn("Dice So Nice! material result events are unavailable; Pocket Coin Hoard will load without roll reactions.");
+        }
 
         return material;
     }
