@@ -22,7 +22,7 @@ export class PocketFirework {
         float dsnFireworkSegment( vec2 p, vec2 a, vec2 b ) {
             vec2 pa = p - a;
             vec2 ba = b - a;
-            float h = clamp( dot( pa, ba ) / dot( ba, ba ), 0.0, 1.0 );
+            float h = clamp( dot( pa, ba ) / max( dot( ba, ba ), 0.000001 ), 0.0, 1.0 );
             return length( pa - ba * h );
         }
 
@@ -32,10 +32,10 @@ export class PocketFirework {
             float fade = exp( -phase * 2.7 ) * ( 1.0 - smoothstep( 0.72, 1.0, phase ) );
             vec2 light = vec2( 0.0 );
 
-            for ( int i = 0; i < 10; i++ ) {
+            for ( int i = 0; i < 8; i++ ) {
                 float index = float( i );
                 float seed = dsnFireworkHash( vec2( index + cycle * 17.0, offset * 43.0 + 1.0 ) );
-                float angle = rotation + cycle * 0.61 + index * 0.62831853
+                float angle = rotation + cycle * 0.61 + index * 0.78539816
                     + ( seed - 0.5 ) * 0.11;
                 vec2 direction = vec2( cos( angle ), sin( angle ) );
                 float radius = phase * ( 0.18 + seed * 0.25 );
@@ -72,11 +72,11 @@ export class PocketFirework {
 
             float t = max( -b - sqrt( h ), 0.0 );
             float end = -b + sqrt( h );
-            float stepLength = ( end - t ) / 30.0;
+            float stepLength = ( end - t ) / 24.0;
             float time = dsnFireworkTime * dsnFireworkSpeed;
             vec3 fireworkLight = vec3( 0.0 );
 
-            for ( int i = 0; i < 30; i++ ) {
+            for ( int i = 0; i < 24; i++ ) {
                 if ( t > end ) break;
 
                 vec3 p = origin + ray * ( t + stepLength * 0.5 );
