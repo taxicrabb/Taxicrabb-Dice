@@ -3,7 +3,8 @@ import { DiceMaterial } from '../../dice-so-nice/api.js';
 export class PocketFirework {
     static VERTEX_DECLARATIONS = /* glsl */`
         varying vec3 vDsnFireworkPosition;
-        varying vec3 vDsnFireworkRay;`;
+        varying vec3 vDsnFireworkRay;
+        varying vec3 vDsnFireworkWorldUp;`;
 
     static FRAGMENT_DECLARATIONS = /* glsl */`
         uniform vec3 dsnFireworkColor;
@@ -14,6 +15,7 @@ export class PocketFirework {
 
         varying vec3 vDsnFireworkPosition;
         varying vec3 vDsnFireworkRay;
+        varying vec3 vDsnFireworkWorldUp;
 
         float dsnFireworkHash( vec2 p ) {
             return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) * 43758.5453 );
@@ -32,14 +34,14 @@ export class PocketFirework {
             float fade = exp( -phase * 2.7 ) * ( 1.0 - smoothstep( 0.72, 1.0, phase ) );
             vec2 light = vec2( 0.0 );
 
-            for ( int i = 0; i < 8; i++ ) {
+            for ( int i = 0; i < 12; i++ ) {
                 float index = float( i );
                 float seed = dsnFireworkHash( vec2( index + cycle * 17.0, offset * 43.0 + 1.0 ) );
-                float angle = rotation + cycle * 0.61 + index * 0.78539816
-                    + ( seed - 0.5 ) * 0.11;
+                float angle = rotation + cycle * 0.61 + index * 0.523599
+                    + ( seed - 0.5 ) * 0.18;
                 vec2 direction = vec2( cos( angle ), sin( angle ) );
-                float radius = phase * ( 0.18 + seed * 0.25 );
-                float trail = 0.035 + seed * 0.035;
+                float radius = phase * ( 0.14 + seed * 0.43 );
+                float trail = 0.025 + seed * 0.055;
                 vec2 start = direction * max( radius - trail, 0.0 );
                 vec2 end = direction * radius;
                 float distanceToSpark = dsnFireworkSegment( p - center, start, end );
@@ -52,22 +54,20 @@ export class PocketFirework {
             return light;
         }
 
-        vec3 dsnFireworkRotateY( vec3 p, float angle ) {
-            float c = cos( angle );
-            float s = sin( angle );
-            return vec3( c * p.x - s * p.z, p.y, s * p.x + c * p.z );
-        }
-
         vec3 dsnFirework() {
-            vec3 origin = vDsnFireworkPosition / diceSize() * 1.068;
-            vec3 ray = normalize( vDsnFireworkRay );
+            vec3 worldUp = normalize( vDsnFireworkWorldUp );
+            vec3 reference = abs( worldUp.z ) < 0.99
+                ? vec3( 0.0, 0.0, 1.0 ) : vec3( 1.0, 0.0, 0.0 );
+            vec3 right = normalize( cross( worldUp, reference ) );
+            vec3 forward = normalize( cross( right, worldUp ) );
+            mat3 fireworkBasis = mat3( right, worldUp, forward );
 
-            float spin = dsnFireworkTime * 0.12;
-            origin = dsnFireworkRotateY( origin, spin );
-            ray = dsnFireworkRotateY( ray, spin );
+            vec3 origin = transpose( fireworkBasis ) * vDsnFireworkPosition
+                / diceSize() * 1.068;
+            vec3 ray = transpose( fireworkBasis ) * normalize( vDsnFireworkRay );
 
             float b = dot( origin, ray );
-            float h = b * b - dot( origin, origin ) + 0.72 * 0.72;
+            float h = b * b - dot( origin, origin ) + 0.8 * 0.8;
             if ( h < 0.0 ) return vec3( 0.0 );
 
             float t = max( -b - sqrt( h ), 0.0 );
@@ -82,12 +82,13 @@ export class PocketFirework {
                 vec3 p = origin + ray * ( t + stepLength * 0.5 );
                 float depthFade = exp( -abs( p.z ) * 2.2 );
                 vec2 firstBurst = dsnFireworkBurst( p.xy, time, 0.0, 0.0, vec2( 0.0 ) );
-                vec2 secondBurst = dsnFireworkBurst( p.xy, time, 0.46, 0.31, vec2( 0.18, -0.14 ) );
-                float sparks = firstBurst.x + secondBurst.x;
-                float glow = firstBurst.y + secondBurst.y;
+                vec2 secondBurst = dsnFireworkBurst( p.xy, time, 0.38, 0.31, vec2( 0.13, -0.11 ) );
+                vec2 thirdBurst = dsnFireworkBurst( p.xy, time, 0.68, -0.42, vec2( -0.12, 0.1 ) );
+                float sparks = firstBurst.x + secondBurst.x + thirdBurst.x;
+                float glow = firstBurst.y + secondBurst.y + thirdBurst.y;
 
                 fireworkLight += ( dsnFireworkColor * sparks + dsnFireworkGlow * glow )
-                    * depthFade * stepLength * 12.0;
+                    * depthFade * stepLength * 5.5;
                 t += stepLength;
             }
 
@@ -149,7 +150,8 @@ export class PocketFirework {
                 .replace("#include <begin_vertex>", /* glsl */`#include <begin_vertex>
                     vDsnFireworkPosition = position;`)
                 .replace("#include <project_vertex>", /* glsl */`#include <project_vertex>
-                    vDsnFireworkRay = transpose( mat3( modelViewMatrix ) ) * mvPosition.xyz;`);
+                    vDsnFireworkRay = transpose( mat3( modelViewMatrix ) ) * mvPosition.xyz;
+                    vDsnFireworkWorldUp = transpose( mat3( modelMatrix ) ) * vec3( 0.0, 1.0, 0.0 );`);
 
             shader.fragmentShader = shader.fragmentShader
                 .replace("#include <common>", `#include <common>

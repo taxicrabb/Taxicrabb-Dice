@@ -3,7 +3,8 @@ import { DiceMaterial } from '../../dice-so-nice/api.js';
 export class PocketRunes {
     static VERTEX_DECLARATIONS = /* glsl */`
         varying vec3 vDsnRunesPosition;
-        varying vec3 vDsnRunesRay;`;
+        varying vec3 vDsnRunesRay;
+        varying vec3 vDsnRunesWorldUp;`;
 
     static FRAGMENT_DECLARATIONS = /* glsl */`
         uniform vec3 dsnRunesColor;
@@ -14,6 +15,7 @@ export class PocketRunes {
 
         varying vec3 vDsnRunesPosition;
         varying vec3 vDsnRunesRay;
+        varying vec3 vDsnRunesWorldUp;
 
         float dsnRunesSegment( vec2 p, vec2 a, vec2 b ) {
             vec2 pa = p - a;
@@ -28,66 +30,81 @@ export class PocketRunes {
             vec2 bottom = vec2( 0.0, -0.052 );
             vec2 left = vec2( -0.034, 0.0 );
             vec2 right = vec2( 0.034, 0.0 );
+            vec2 upperLeft = vec2( -0.03, 0.026 );
+            vec2 upperRight = vec2( 0.03, 0.026 );
+            vec2 lowerLeft = vec2( -0.03, -0.026 );
+            vec2 lowerRight = vec2( 0.03, -0.026 );
             float distanceToGlyph = dsnRunesSegment( p, top, bottom );
 
             if ( variant < 0.5 ) {
                 distanceToGlyph = min( distanceToGlyph, dsnRunesSegment( p, top, right ) );
-                distanceToGlyph = min( distanceToGlyph, dsnRunesSegment( p, right, middle ) );
-                distanceToGlyph = min( distanceToGlyph, dsnRunesSegment( p, middle, left ) );
+                distanceToGlyph = min( distanceToGlyph, dsnRunesSegment( p, middle, right ) );
             } else if ( variant < 1.5 ) {
                 distanceToGlyph = min( distanceToGlyph, dsnRunesSegment( p, top, left ) );
-                distanceToGlyph = min( distanceToGlyph, dsnRunesSegment( p, left, bottom ) );
-                distanceToGlyph = min( distanceToGlyph, dsnRunesSegment( p, middle, right ) );
-            } else if ( variant < 2.5 ) {
-                distanceToGlyph = min( distanceToGlyph, dsnRunesSegment( p, top, right ) );
-                distanceToGlyph = min( distanceToGlyph, dsnRunesSegment( p, right, bottom ) );
                 distanceToGlyph = min( distanceToGlyph, dsnRunesSegment( p, middle, left ) );
+            } else if ( variant < 2.5 ) {
+                distanceToGlyph = min( distanceToGlyph, dsnRunesSegment( p, top, upperLeft ) );
+                distanceToGlyph = min( distanceToGlyph, dsnRunesSegment( p, top, upperRight ) );
+            } else if ( variant < 3.5 ) {
+                distanceToGlyph = min( distanceToGlyph, dsnRunesSegment( p, upperLeft, middle ) );
+                distanceToGlyph = min( distanceToGlyph, dsnRunesSegment( p, upperRight, middle ) );
+                distanceToGlyph = min( distanceToGlyph, dsnRunesSegment( p, middle, bottom ) );
+            } else if ( variant < 4.5 ) {
+                distanceToGlyph = min( distanceToGlyph, dsnRunesSegment( p, middle, upperRight ) );
+                distanceToGlyph = min( distanceToGlyph, dsnRunesSegment( p, middle, lowerRight ) );
+            } else if ( variant < 5.5 ) {
+                distanceToGlyph = min( distanceToGlyph, dsnRunesSegment( p, middle, upperLeft ) );
+                distanceToGlyph = min( distanceToGlyph, dsnRunesSegment( p, middle, lowerLeft ) );
+            } else if ( variant < 6.5 ) {
+                distanceToGlyph = min( distanceToGlyph, dsnRunesSegment( p, upperLeft, upperRight ) );
+                distanceToGlyph = min( distanceToGlyph, dsnRunesSegment( p, upperLeft, middle ) );
+                distanceToGlyph = min( distanceToGlyph, dsnRunesSegment( p, middle, lowerRight ) );
             } else {
-                distanceToGlyph = min( distanceToGlyph, dsnRunesSegment( p, top, left ) );
-                distanceToGlyph = min( distanceToGlyph, dsnRunesSegment( p, left, middle ) );
-                distanceToGlyph = min( distanceToGlyph, dsnRunesSegment( p, middle, right ) );
-                distanceToGlyph = min( distanceToGlyph, dsnRunesSegment( p, right, bottom ) );
+                distanceToGlyph = min( distanceToGlyph, dsnRunesSegment( p, top, upperRight ) );
+                distanceToGlyph = min( distanceToGlyph, dsnRunesSegment( p, upperRight, middle ) );
+                distanceToGlyph = min( distanceToGlyph, dsnRunesSegment( p, middle, lowerLeft ) );
+                distanceToGlyph = min( distanceToGlyph, dsnRunesSegment( p, lowerLeft, bottom ) );
             }
 
             return distanceToGlyph;
         }
 
-        float dsnRunesMarkings( vec3 p, float angle ) {
+        float dsnRunesMarkings( vec3 p ) {
             float runeGlow = 0.0;
 
-            for ( int i = 0; i < 8; i++ ) {
+            for ( int i = 0; i < 12; i++ ) {
                 float index = float( i );
-                float runeAngle = angle + index * 0.78539816;
-                float c = cos( runeAngle );
-                float s = sin( runeAngle );
-                vec2 radialPosition = vec2( c, s ) * 0.36;
-                vec2 local = mat2( c, -s, s, c ) * p.xy - radialPosition;
-                float glyphDistance = dsnRunesGlyph( local, mod( index, 4.0 ) );
-                runeGlow = max( runeGlow, exp( -glyphDistance * 115.0 ) );
+                float angle = index * 2.39996323 + 0.16 * sin( index * 1.7 );
+                float radius = 0.1 + 0.39 * fract( index * 0.618034 );
+                vec3 center = vec3(
+                    cos( angle ) * radius,
+                    sin( angle ) * radius,
+                    ( mod( index, 3.0 ) - 1.0 ) * 0.24
+                );
+                float glyphDistance = dsnRunesGlyph( p.xy - center.xy, mod( index, 8.0 ) );
+                float depthFade = exp( -abs( p.z - center.z ) * 36.0 );
+                runeGlow = max( runeGlow, exp( -glyphDistance * 115.0 ) * depthFade );
             }
 
             float radius = length( p.xy );
             float outerRing = exp( -abs( radius - 0.49 ) * 100.0 );
             float innerRing = exp( -abs( radius - 0.19 ) * 85.0 );
             float centerStar = exp( -abs( radius - 0.075 ) * 60.0 )
-                * ( 0.55 + 0.45 * sin( atan( p.y, p.x ) * 6.0 + angle * 2.0 ) );
+                * ( 0.55 + 0.45 * cos( atan( p.y, p.x ) * 6.0 ) );
             return max( runeGlow, max( outerRing * 0.55, max( innerRing * 0.4, centerStar ) ) );
         }
 
-        vec3 dsnRunesRotateY( vec3 p, float angle ) {
-            float c = cos( angle );
-            float s = sin( angle );
-            return vec3( c * p.x - s * p.z, p.y, s * p.x + c * p.z );
-        }
-
         vec3 dsnRunes() {
-            vec3 origin = vDsnRunesPosition / diceSize() * 1.068;
-            vec3 ray = normalize( vDsnRunesRay );
+            vec3 worldUp = normalize( vDsnRunesWorldUp );
+            vec3 reference = abs( worldUp.z ) < 0.99
+                ? vec3( 0.0, 0.0, 1.0 ) : vec3( 1.0, 0.0, 0.0 );
+            vec3 right = normalize( cross( worldUp, reference ) );
+            vec3 forward = normalize( cross( right, worldUp ) );
+            mat3 runeBasis = mat3( right, worldUp, forward );
 
             float time = dsnRunesTime * dsnRunesSpeed;
-            float spin = time * 0.16;
-            origin = dsnRunesRotateY( origin, spin );
-            ray = dsnRunesRotateY( ray, spin );
+            vec3 origin = transpose( runeBasis ) * vDsnRunesPosition / diceSize() * 1.068;
+            vec3 ray = transpose( runeBasis ) * normalize( vDsnRunesRay );
 
             float b = dot( origin, ray );
             float h = b * b - dot( origin, origin ) + 0.72 * 0.72;
@@ -96,7 +113,6 @@ export class PocketRunes {
             float t = max( -b - sqrt( h ), 0.0 );
             float end = -b + sqrt( h );
             float stepLength = ( end - t ) / 32.0;
-            float runeAngle = time * 0.42;
             float pulse = 0.78 + 0.22 * sin( time * 2.1 );
             vec3 runeLight = vec3( 0.0 );
             float aura = 0.0;
@@ -106,7 +122,7 @@ export class PocketRunes {
 
                 vec3 p = origin + ray * ( t + stepLength * 0.5 );
                 float depthFade = exp( -abs( p.z ) * 2.0 );
-                float markings = dsnRunesMarkings( p, runeAngle );
+                float markings = dsnRunesMarkings( p );
                 runeLight += dsnRunesColor * markings * depthFade * stepLength * 10.0;
                 aura += exp( -abs( length( p.xy ) - 0.36 ) * 8.0 )
                     * depthFade * stepLength;
@@ -172,7 +188,8 @@ export class PocketRunes {
                 .replace("#include <begin_vertex>", /* glsl */`#include <begin_vertex>
                     vDsnRunesPosition = position;`)
                 .replace("#include <project_vertex>", /* glsl */`#include <project_vertex>
-                    vDsnRunesRay = transpose( mat3( modelViewMatrix ) ) * mvPosition.xyz;`);
+                    vDsnRunesRay = transpose( mat3( modelViewMatrix ) ) * mvPosition.xyz;
+                    vDsnRunesWorldUp = transpose( mat3( modelMatrix ) ) * vec3( 0.0, 1.0, 0.0 );`);
 
             shader.fragmentShader = shader.fragmentShader
                 .replace("#include <common>", `#include <common>

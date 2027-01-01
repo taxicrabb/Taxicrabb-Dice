@@ -16,9 +16,9 @@ export class PocketDragonEgg {
         varying vec3 vDsnDragonEggRay;
 
         float dsnDragonEggMap( vec3 p ) {
-            float height = 0.58;
+            float height = 0.54;
             float y = clamp( p.y / height, -0.999, 0.999 );
-            float taper = 0.78 + 0.38 * ( 0.5 - y );
+            float taper = 0.9 + 0.16 * ( 0.5 - y );
             float radius = 0.48 * sqrt( max( 1.0 - y * y, 0.0 ) ) * taper;
             return ( length( vec2( length( p.xz ) / radius, y ) ) - 1.0 ) * 0.42;
         }
@@ -77,7 +77,7 @@ export class PocketDragonEgg {
             float rim = pow( 1.0 - max( dot( normal, -ray ), 0.0 ), 2.0 );
 
             vec2 shellUv = vec2( atan( hit.z, hit.x ), hit.y * 5.0 );
-            vec2 scales = shellUv * vec2( 25.0, 23.0 );
+            vec2 scales = shellUv * vec2( 30.0, 27.0 );
             scales.x += mod( floor( scales.y ), 2.0 ) * 0.5;
             vec2 cell = fract( scales ) - 0.5;
             float hexEdge = max(
@@ -86,7 +86,7 @@ export class PocketDragonEgg {
             );
             float scaleLine = smoothstep( 0.37, 0.45, hexEdge );
             float scaleHighlight = 1.0 - smoothstep( 0.12, 0.45, length( cell + vec2( 0.0, 0.08 ) ) );
-            float cracks = scaleLine * ( 0.45 + 0.55 * sin( hit.y * 31.0 + hit.x * 17.0 ) );
+            float cracks = scaleLine * ( 0.45 + 0.55 * sin( hit.y * 37.2 + hit.x * 20.4 ) );
 
             vec3 shell = dsnDragonEggColor * ( 0.78 + 0.14 * scaleHighlight );
             shell = mix( shell, dsnDragonEggGlow, cracks * 0.32 );

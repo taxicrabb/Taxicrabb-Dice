@@ -1,7 +1,7 @@
 Taxicrabb Dice
 
     Author: Taxicrabb
-    Version: 0.1.7
+    Version: 0.1.8
     Foundry VTT Compatibility: 14+
     System Compatibility: Universal
     Module Dependency: Dice So Nice! Version 7.0.0+
@@ -31,8 +31,12 @@ Method 1
 
 Method 2
 
-Download `0.1.7/module.zip` and extract its contents into `{userData}/Data/modules/taxicrabb-dice`. Use Manage Modules in your World on the Settings tab of the sidebar on the right, then enable Taxicrabb Dice.
+Download `0.1.8/module.zip` and extract its contents into `{userData}/Data/modules/taxicrabb-dice`. Use Manage Modules in your World on the Settings tab of the sidebar on the right, then enable Taxicrabb Dice.
 Patch Notes
+
+Version 0.1.8
+
+Added the Pocket Coin Hoard material with copper and sparkle reactions. Expanded firework particle scatter and aligned its effects and runes to world up. Refined the dragon egg shape and shell scales, and disabled the moth and skull materials.
 
 Version 0.1.7
 
