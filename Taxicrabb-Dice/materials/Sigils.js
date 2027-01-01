@@ -1,6 +1,6 @@
 import { DiceMaterial } from '../../dice-so-nice/api.js';
 
-export class PocketMagicRunes {
+export class MagicRunes {
     static VERTEX_DECLARATIONS = /* glsl */`
         varying vec3 vDsnMagicRunesPosition;
         varying vec3 vDsnMagicRunesRay;
@@ -11,6 +11,9 @@ export class PocketMagicRunes {
         uniform vec3 dsnMagicRunesCore;
         uniform float dsnMagicRunesBrightness;
         uniform float dsnMagicRunesStars;
+        uniform float dsnMagicRunesRotationX;
+        uniform float dsnMagicRunesRotationY;
+        uniform float dsnMagicRunesRotationZ;
         uniform float dsnMagicRunesHueVariation;
         uniform float dsnMagicRunesTime;
 
@@ -40,6 +43,24 @@ export class PocketMagicRunes {
                 yuv.x - 1.106 * i + 1.703 * q
             );
             return clamp( shifted, 0.0, 1.0 );
+        }
+
+        vec3 dsnMagicRunesRotate( vec3 p ) {
+            vec3 angle = radians( vec3(
+                dsnMagicRunesRotationX,
+                dsnMagicRunesRotationY,
+                dsnMagicRunesRotationZ
+            ) );
+            float cx = cos( angle.x );
+            float sx = sin( angle.x );
+            float cy = cos( angle.y );
+            float sy = sin( angle.y );
+            float cz = cos( angle.z );
+            float sz = sin( angle.z );
+
+            p = vec3( p.x, cx * p.y - sx * p.z, sx * p.y + cx * p.z );
+            p = vec3( cy * p.x + sy * p.z, p.y, -sy * p.x + cy * p.z );
+            return vec3( cz * p.x - sz * p.y, sz * p.x + cz * p.y, p.z );
         }
 
         float dsnMagicRunesSegment( vec2 p, vec2 a, vec2 b ) {
@@ -95,6 +116,8 @@ export class PocketMagicRunes {
             vec3 origin = transpose( runeBasis ) * vDsnMagicRunesPosition
                 / diceSize() * 1.068;
             vec3 ray = transpose( runeBasis ) * normalize( vDsnMagicRunesRay );
+            origin = dsnMagicRunesRotate( origin );
+            ray = dsnMagicRunesRotate( ray );
 
             float b = dot( origin, ray );
             float h = b * b - dot( origin, origin ) + 0.68 * 0.68;
@@ -179,8 +202,8 @@ export class PocketMagicRunes {
 
     static create() {
         const material = new DiceMaterial(
-            "taxicrabb-dice.pocket_magic_runes",
-            "Pocket Magic Runes",
+            "taxicrabb-dice.magic_runes",
+            "Magic Runes",
             "Taxicrabb Dice"
         )
             .setBase("physical", {
@@ -223,6 +246,17 @@ export class PocketMagicRunes {
             step: 0.1,
             uniform: "dsnMagicRunesStars"
         });
+        for (const axis of ["X", "Y", "Z"]) {
+            material.addSettingRange({
+                id: `rotation${axis}`,
+                name: `Rotation ${axis} (degrees)`,
+                defaultValue: 0,
+                min: 0,
+                max: 360,
+                step: 1,
+                uniform: `dsnMagicRunesRotation${axis}`
+            });
+        }
         material.addSettingRange({
             id: "hueVariation",
             name: "Hue variation",
@@ -236,7 +270,7 @@ export class PocketMagicRunes {
         material.registerBeforeShaderCompileCallback(shader => {
             shader.uniforms.dsnMagicRunesTime = game.dice3d.uniforms.time;
             shader.vertexShader = shader.vertexShader
-                .replace("#include <common>", `#include <common>${PocketMagicRunes.VERTEX_DECLARATIONS}`)
+                .replace("#include <common>", `#include <common>${MagicRunes.VERTEX_DECLARATIONS}`)
                 .replace("#include <begin_vertex>", /* glsl */`#include <begin_vertex>
                     vDsnMagicRunesPosition = position;`)
                 .replace("#include <project_vertex>", /* glsl */`#include <project_vertex>
@@ -245,7 +279,7 @@ export class PocketMagicRunes {
 
             shader.fragmentShader = shader.fragmentShader
                 .replace("#include <common>", `#include <common>
-                    ${PocketMagicRunes.FRAGMENT_DECLARATIONS}`)
+                    ${MagicRunes.FRAGMENT_DECLARATIONS}`)
                 .replace("#include <map_fragment>", /* glsl */`#include <map_fragment>
                     float dsnMagicRunesOnLabel = smoothstep( -0.05, 0.05, diceLabelOutline() );
                     diffuseColor.rgb = mix( diffuseColor.rgb * 0.18, diffuseColor.rgb, dsnMagicRunesOnLabel );`)

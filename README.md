@@ -1,7 +1,7 @@
 Taxicrabb Dice
 
     Author: Taxicrabb
-    Version: 0.1.12
+    Version: 0.1.13
     Foundry VTT Compatibility: 14+
     System Compatibility: Universal
     Module Dependency: Dice So Nice! Version 7.0.0+
@@ -31,12 +31,16 @@ Method 1
 
 Method 2
 
-Download `0.1.12/module.zip` and extract its contents into `{userData}/Data/modules/taxicrabb-dice`. Use Manage Modules in your World on the Settings tab of the sidebar on the right, then enable Taxicrabb Dice.
+Download `0.1.13/module.zip` and extract its contents into `{userData}/Data/modules/taxicrabb-dice`. Use Manage Modules in your World on the Settings tab of the sidebar on the right, then enable Taxicrabb Dice.
 Patch Notes
+
+Version 0.1.13
+
+Removed the legacy prefix from material names. Restored lightning to the 0.1.11 effect, added fixed firework transforms with particle scatter and start randomness controls, added rune and sigil Euler rotation, added wizard hat particle hue variation, and added a world-up Barovia moon with Euler rotation and no flicker.
 
 Version 0.1.12
 
-Added the Pocket Magic Runes effect with hue variation. Replaced lightning bolts with cloud flashes and a flashing red crescent moon with scale control. Added XYZ rotation controls to fireworks and updated Wizard Hat particles.
+Added the Magic Runes effect with hue variation. Replaced lightning bolts with cloud flashes and a flashing red crescent moon with scale control. Added XYZ rotation controls to fireworks and updated Wizard Hat particles.
 
 Version 0.1.11
 
@@ -44,7 +48,7 @@ Added wizard hat particle sizing and removed its screen-locked rotation. Added d
 
 Version 0.1.10
 
-Fixed Pocket Coin Hoard registration when Dice So Nice result-event callbacks are unavailable.
+Fixed Coin Hoard registration when Dice So Nice result-event callbacks are unavailable.
 
 Version 0.1.9
 
@@ -52,7 +56,7 @@ Added rune and firework size controls, animated rune emission, and rounder radia
 
 Version 0.1.8
 
-Added the Pocket Coin Hoard material with copper and sparkle reactions. Expanded firework particle scatter and aligned its effects and runes to world up. Refined the dragon egg shape and shell scales, and disabled the moth and skull materials.
+Added the Coin Hoard material with copper and sparkle reactions. Expanded firework particle scatter and aligned its effects and runes to world up. Refined the dragon egg shape and shell scales, and disabled the moth and skull materials.
 
 Version 0.1.7
 
@@ -60,11 +64,11 @@ Fixed the Dice So Nice! API import path so built-in materials load correctly.
 
 Version 0.1.6
 
-Added the Pocket Dragon Egg material with adjustable shell color, glow, and specularity.
+Added the Dragon Egg material with adjustable shell color, glow, and specularity.
 
 Version 0.1.5
 
-Added the animated Pocket Lightning Storm material with adjustable lightning speed and intensity.
+Added the animated Lightning Storm material with adjustable lightning speed and intensity.
 
 Version 0.1.4
 

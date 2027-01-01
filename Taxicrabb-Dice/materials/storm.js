@@ -1,6 +1,6 @@
 import { DiceMaterial } from '../../dice-so-nice/api.js';
 
-export class PocketLightningStorm {
+export class LightningStorm {
     static VERTEX_DECLARATIONS = /* glsl */`
         varying vec3 vDsnStormPosition;
         varying vec3 vDsnStormRay;`;
@@ -10,7 +10,6 @@ export class PocketLightningStorm {
         uniform vec3 dsnStormLightningColor;
         uniform float dsnStormIntensity;
         uniform float dsnStormSpeed;
-        uniform float dsnStormMoonScale;
         uniform float dsnStormTime;
 
         varying vec3 vDsnStormPosition;
@@ -41,6 +40,49 @@ export class PocketLightningStorm {
             );
         }
 
+        float dsnStormSegmentDistance( vec3 p, vec3 a, vec3 b ) {
+            vec3 pa = p - a;
+            vec3 ba = b - a;
+            float h = clamp( dot( pa, ba ) / dot( ba, ba ), 0.0, 1.0 );
+            return length( pa - ba * h );
+        }
+
+        float dsnStormBoltDistance( vec3 p, float seed ) {
+            float distanceToBolt = 10.0;
+
+            for ( int i = 0; i < 7; i++ ) {
+                float index = float( i );
+                float y0 = 0.38 - index * 0.11;
+                float y1 = y0 - 0.11;
+                float x0 = 0.09 * sin( seed * 1.7 + index * 2.8 );
+                float x1 = 0.09 * sin( seed * 1.7 + ( index + 1.0 ) * 2.8 );
+                float z0 = 0.055 * cos( seed * 1.3 + index * 2.1 );
+                float z1 = 0.055 * cos( seed * 1.3 + ( index + 1.0 ) * 2.1 );
+
+                distanceToBolt = min(
+                    distanceToBolt,
+                    dsnStormSegmentDistance( p, vec3( x0, y0, z0 ), vec3( x1, y1, z1 ) )
+                );
+
+                if ( i == 1 || i == 3 || i == 5 ) {
+                    float branchSide = sin( seed * 2.3 + index * 1.9 ) < 0.0
+                        ? -1.0 : 1.0;
+                    vec3 branchStart = vec3( x1, y1, z1 );
+                    vec3 branchEnd = branchStart + vec3(
+                        branchSide * ( 0.13 + abs( sin( seed * 1.9 + index * 3.1 ) ) * 0.10 ),
+                        -0.10,
+                        0.09 * cos( seed * 2.7 + index * 2.4 )
+                    );
+                    distanceToBolt = min(
+                        distanceToBolt,
+                        dsnStormSegmentDistance( p, branchStart, branchEnd )
+                    );
+                }
+            }
+
+            return distanceToBolt;
+        }
+
         vec3 dsnStormRotateY( vec3 p, float angle ) {
             float c = cos( angle );
             float s = sin( angle );
@@ -67,12 +109,14 @@ export class PocketLightningStorm {
             float phase = fract( lightningTime * 1.3 );
             float flashChance = step( 0.30, dsnStormHash( vec3( cycle, 4.0, 8.0 ) ) );
             float flash = flashChance * (
-                exp( -max( phase - 0.12, 0.0 ) * 16.0 ) * step( 0.12, phase )
-                + 0.5 * exp( -abs( phase - 0.29 ) * 38.0 )
+                exp( -max( phase - 0.16, 0.0 ) * 18.0 ) * step( 0.16, phase )
+                + 0.45 * exp( -abs( phase - 0.31 ) * 42.0 )
             );
 
             vec3 cloudLight = vec3( 0.0 );
             float cloudOpacity = 0.0;
+            float boltLight = 0.0;
+            float boltSeed = cycle;
 
             for ( int i = 0; i < 36; i++ ) {
                 if ( t > end || cloudOpacity > 0.96 ) break;
@@ -90,43 +134,26 @@ export class PocketLightningStorm {
                 float sampleOpacity = density * 0.085;
 
                 cloudLight += ( 1.0 - cloudOpacity ) * sampleOpacity
-                    * dsnStormCloudColor * ( 0.48 + 0.52 * broadCloud )
-                    * ( 1.0 + flash * density * 5.0 );
+                    * dsnStormCloudColor * ( 0.48 + 0.52 * broadCloud );
                 cloudOpacity += ( 1.0 - cloudOpacity ) * sampleOpacity;
+
+                float boltDistance = dsnStormBoltDistance( p, boltSeed );
+                float core = exp( -boltDistance * 82.0 );
+                float halo = exp( -boltDistance * 24.0 );
+                boltLight += ( core + halo * 0.12 ) * flash * stepLength * 8.0;
 
                 t += stepLength;
             }
 
-            vec3 moonLight = vec3( 0.0 );
-            if ( abs( ray.z ) > 0.0001 ) {
-                float moonT = ( 0.22 - origin.z ) / ray.z;
-                if ( moonT > 0.0 ) {
-                    vec2 moonPosition = origin.xy + ray.xy * moonT;
-                    vec2 moonCenter = vec2( 0.28, 0.25 );
-                    float moonRadius = 0.12 * dsnStormMoonScale;
-                    float outerDistance = length( moonPosition - moonCenter ) - moonRadius;
-                    float innerDistance = length(
-                        moonPosition - moonCenter - vec2( moonRadius * 0.48, 0.0 )
-                    ) - moonRadius * 0.88;
-                    float crescentDistance = max( outerDistance, -innerDistance );
-                    float crescent = 1.0 - smoothstep(
-                        -0.002, 0.002, crescentDistance
-                    );
-                    moonLight = vec3( 1.0, 0.025, 0.015 )
-                        * crescent * flash * 3.0;
-                }
-            }
-
             return dsnStormIntensity * (
-                cloudLight + dsnStormLightningColor * flash * cloudOpacity * 0.45
-                + moonLight
+                cloudLight + dsnStormLightningColor * boltLight
             );
         }`;
 
     static create() {
         const material = new DiceMaterial(
-            "taxicrabb-dice.pocket_lightning_storm",
-            "Pocket Lightning Storm",
+            "taxicrabb-dice.lightning_storm",
+            "Lightning Storm",
             "Taxicrabb Dice"
         )
             .setBase("physical", {
@@ -147,7 +174,7 @@ export class PocketLightningStorm {
         });
         material.addSettingColor({
             id: "lightningColor",
-            name: "Cloud flash color",
+            name: "Lightning color",
             defaultValue: "#a9eaff",
             uniform: "dsnStormLightningColor"
         });
@@ -162,28 +189,19 @@ export class PocketLightningStorm {
         });
         material.addSettingRange({
             id: "speed",
-            name: "Flash speed",
+            name: "Lightning speed",
             defaultValue: 1,
             min: 0.1,
             max: 3,
             step: 0.1,
             uniform: "dsnStormSpeed"
         });
-        material.addSettingRange({
-            id: "moonScale",
-            name: "Crescent moon scale",
-            defaultValue: 1,
-            min: 0.0001,
-            max: 100,
-            step: 0.0001,
-            uniform: "dsnStormMoonScale"
-        });
 
         material.registerBeforeShaderCompileCallback(shader => {
             shader.uniforms.dsnStormTime = game.dice3d.uniforms.time;
 
             shader.vertexShader = shader.vertexShader
-                .replace("#include <common>", `#include <common>${PocketLightningStorm.VERTEX_DECLARATIONS}`)
+                .replace("#include <common>", `#include <common>${LightningStorm.VERTEX_DECLARATIONS}`)
                 .replace("#include <begin_vertex>", /* glsl */`#include <begin_vertex>
                     vDsnStormPosition = position;`)
                 .replace("#include <project_vertex>", /* glsl */`#include <project_vertex>
@@ -191,7 +209,7 @@ export class PocketLightningStorm {
 
             shader.fragmentShader = shader.fragmentShader
                 .replace("#include <common>", `#include <common>
-                    ${PocketLightningStorm.FRAGMENT_DECLARATIONS}`)
+                    ${LightningStorm.FRAGMENT_DECLARATIONS}`)
                 .replace("#include <map_fragment>", /* glsl */`#include <map_fragment>
                     float dsnStormOnLabel = smoothstep( -0.05, 0.05, diceLabelOutline() );
                     diffuseColor.rgb = mix( diffuseColor.rgb * 0.18, diffuseColor.rgb, dsnStormOnLabel );`)

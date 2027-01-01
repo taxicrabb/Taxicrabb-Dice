@@ -1,9 +1,10 @@
 import { DiceMaterial } from '../../dice-so-nice/api.js';
 
-export class PocketLightningStorm {
+export class BaroviaStorm {
     static VERTEX_DECLARATIONS = /* glsl */`
         varying vec3 vDsnStormPosition;
-        varying vec3 vDsnStormRay;`;
+        varying vec3 vDsnStormRay;
+        varying vec3 vDsnStormWorldUp;`;
 
     static FRAGMENT_DECLARATIONS = /* glsl */`
         uniform vec3 dsnStormCloudColor;
@@ -11,10 +12,14 @@ export class PocketLightningStorm {
         uniform float dsnStormIntensity;
         uniform float dsnStormSpeed;
         uniform float dsnStormMoonScale;
+        uniform float dsnStormMoonRotationX;
+        uniform float dsnStormMoonRotationY;
+        uniform float dsnStormMoonRotationZ;
         uniform float dsnStormTime;
 
         varying vec3 vDsnStormPosition;
         varying vec3 vDsnStormRay;
+        varying vec3 vDsnStormWorldUp;
 
         float dsnStormHash( vec3 p ) {
             return fract( sin( dot( p, vec3( 127.1, 311.7, 74.7 ) ) ) * 43758.5453 );
@@ -45,6 +50,24 @@ export class PocketLightningStorm {
             float c = cos( angle );
             float s = sin( angle );
             return vec3( c * p.x - s * p.z, p.y, s * p.x + c * p.z );
+        }
+
+        vec3 dsnStormRotateMoon( vec3 p ) {
+            vec3 angle = radians( vec3(
+                dsnStormMoonRotationX,
+                dsnStormMoonRotationY,
+                dsnStormMoonRotationZ
+            ) );
+            float cx = cos( angle.x );
+            float sx = sin( angle.x );
+            float cy = cos( angle.y );
+            float sy = sin( angle.y );
+            float cz = cos( angle.z );
+            float sz = sin( angle.z );
+
+            p = vec3( p.x, cx * p.y - sx * p.z, sx * p.y + cx * p.z );
+            p = vec3( cy * p.x + sy * p.z, p.y, -sy * p.x + cy * p.z );
+            return vec3( cz * p.x - sz * p.y, sz * p.x + cz * p.y, p.z );
         }
 
         vec3 dsnStorm() {
@@ -97,11 +120,22 @@ export class PocketLightningStorm {
                 t += stepLength;
             }
 
+            vec3 worldUp = normalize( vDsnStormWorldUp );
+            vec3 reference = abs( worldUp.z ) < 0.99
+                ? vec3( 0.0, 0.0, 1.0 ) : vec3( 1.0, 0.0, 0.0 );
+            vec3 right = normalize( cross( worldUp, reference ) );
+            vec3 forward = normalize( cross( right, worldUp ) );
+            mat3 moonBasis = mat3( right, worldUp, forward );
+            vec3 moonOrigin = transpose( moonBasis ) * vDsnStormPosition / diceSize() * 1.068;
+            vec3 moonRay = transpose( moonBasis ) * normalize( vDsnStormRay );
+            moonOrigin = dsnStormRotateMoon( moonOrigin );
+            moonRay = dsnStormRotateMoon( moonRay );
+
             vec3 moonLight = vec3( 0.0 );
-            if ( abs( ray.z ) > 0.0001 ) {
-                float moonT = ( 0.22 - origin.z ) / ray.z;
+            if ( abs( moonRay.z ) > 0.0001 ) {
+                float moonT = ( 0.22 - moonOrigin.z ) / moonRay.z;
                 if ( moonT > 0.0 ) {
-                    vec2 moonPosition = origin.xy + ray.xy * moonT;
+                    vec2 moonPosition = moonOrigin.xy + moonRay.xy * moonT;
                     vec2 moonCenter = vec2( 0.28, 0.25 );
                     float moonRadius = 0.12 * dsnStormMoonScale;
                     float outerDistance = length( moonPosition - moonCenter ) - moonRadius;
@@ -112,8 +146,7 @@ export class PocketLightningStorm {
                     float crescent = 1.0 - smoothstep(
                         -0.002, 0.002, crescentDistance
                     );
-                    moonLight = vec3( 1.0, 0.025, 0.015 )
-                        * crescent * flash * 3.0;
+                    moonLight = vec3( 1.0, 0.025, 0.015 ) * crescent * 3.0;
                 }
             }
 
@@ -125,8 +158,8 @@ export class PocketLightningStorm {
 
     static create() {
         const material = new DiceMaterial(
-            "taxicrabb-dice.pocket_lightning_storm",
-            "Pocket Lightning Storm",
+            "taxicrabb-dice.barovia_storm",
+            "Barovia Storm",
             "Taxicrabb Dice"
         )
             .setBase("physical", {
@@ -178,20 +211,32 @@ export class PocketLightningStorm {
             step: 0.0001,
             uniform: "dsnStormMoonScale"
         });
+        for (const axis of ["X", "Y", "Z"]) {
+            material.addSettingRange({
+                id: `moonRotation${axis}`,
+                name: `Moon rotation ${axis} (degrees)`,
+                defaultValue: 0,
+                min: 0,
+                max: 360,
+                step: 1,
+                uniform: `dsnStormMoonRotation${axis}`
+            });
+        }
 
         material.registerBeforeShaderCompileCallback(shader => {
             shader.uniforms.dsnStormTime = game.dice3d.uniforms.time;
 
             shader.vertexShader = shader.vertexShader
-                .replace("#include <common>", `#include <common>${PocketLightningStorm.VERTEX_DECLARATIONS}`)
+                .replace("#include <common>", `#include <common>${BaroviaStorm.VERTEX_DECLARATIONS}`)
                 .replace("#include <begin_vertex>", /* glsl */`#include <begin_vertex>
                     vDsnStormPosition = position;`)
                 .replace("#include <project_vertex>", /* glsl */`#include <project_vertex>
-                    vDsnStormRay = transpose( mat3( modelViewMatrix ) ) * mvPosition.xyz;`);
+                    vDsnStormRay = transpose( mat3( modelViewMatrix ) ) * mvPosition.xyz;
+                    vDsnStormWorldUp = transpose( mat3( modelMatrix ) ) * vec3( 0.0, 1.0, 0.0 );`);
 
             shader.fragmentShader = shader.fragmentShader
                 .replace("#include <common>", `#include <common>
-                    ${PocketLightningStorm.FRAGMENT_DECLARATIONS}`)
+                    ${BaroviaStorm.FRAGMENT_DECLARATIONS}`)
                 .replace("#include <map_fragment>", /* glsl */`#include <map_fragment>
                     float dsnStormOnLabel = smoothstep( -0.05, 0.05, diceLabelOutline() );
                     diffuseColor.rgb = mix( diffuseColor.rgb * 0.18, diffuseColor.rgb, dsnStormOnLabel );`)
